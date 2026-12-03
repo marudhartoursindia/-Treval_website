@@ -914,7 +914,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   phone_number: "+91 95095 99502",
   contact_email: "sonusingh1985@gmail.com",
   physical_address: "P.No.2, Kamal Gatta Colony, \nTalkatora Road, Jaipur, Rajasthan, India",
-  map_embed_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3577.625345799986!2d73.02450377610667!3d26.273860587637827!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39418c30ab9bbf79%3A0x6b3017a5be5e6fc!2sMarudhar%20Tours%20India!5e0!3m2!1sen!2sin!4v1718876400000!5m2!1sen!2sin",
+  map_embed_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3557.1226340587677!2d75.82338047612292!3d26.931326459287902!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x396db14f38d0d77b%3A0x39de143d5c60f180!2sPrity%20Guest%20House!5e0!3m2!1sen!2sin!4v1796307657332!5m2!1sen!2sin",
   facebook_url: "https://facebook.com/marudhartoursindia",
   instagram_url: "https://instagram.com/marudhartoursindia",
   twitter_url: "https://twitter.com/marudhartours",

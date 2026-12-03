@@ -21,7 +21,7 @@ export default async function ContactPage() {
   const whatsappNumber = settings.whatsapp_number || "919509599502";
   const phoneNumber = settings.phone_number || "+91 95095 99502";
   const contactEmail = settings.contact_email || "sonusingh1985@gmail.com";
-  const mapEmbedUrl = settings.map_embed_url || "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d889.2806866249015!2d75.8253116696275!3d26.931322894201944!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x396db14f38d0d77b%3A0x39de143d5c60f180!2sPrity%20Guest%20House!5e0!3m2!1sen!2sin!4v1782444377706!5m2!1sen!2sin";
+  const mapEmbedUrl = settings.map_embed_url || "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3557.1226340587677!2d75.82338047612292!3d26.931326459287902!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x396db14f38d0d77b%3A0x39de143d5c60f180!2sPrity%20Guest%20House!5e0!3m2!1sen!2sin!4v1796307657332!5m2!1sen!2sin";
 
   return (
     <div className="flex flex-col">
