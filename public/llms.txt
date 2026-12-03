@@ -1,19 +1,17 @@
-User-agent: *
-Allow: /
+# Marudhar Tours India
 
-# Agentic & AI Crawlers
-User-agent: GPTBot
-Allow: /
+> Bespoke luxury tour packages and private custom itineraries across India for travelers worldwide.
 
-User-agent: ClaudeBot
-Allow: /
+## Key Links & Resources
 
-User-agent: PerplexityBot
-Allow: /
+- [Home](https://marudhartoursindia.com/)
+- [Same Day Tour Packages](https://marudhartoursindia.com/same-day-tours)
+- [Golden Triangle Tour](https://marudhartoursindia.com/golden-triangle)
+- [Rajasthan Tour Packages](https://marudhartoursindia.com/destinations/rajasthan)
+- [About Us](https://marudhartoursindia.com/about)
+- [Contact Us](https://marudhartoursindia.com/contact)
 
-# Disallow admin & private endpoints
-Disallow: /admin/
-Disallow: /wp-admin/
-Disallow: /wp-includes/
-Disallow: /api/
-Disallow: /preview/
+## Contact Information
+- **Phone / WhatsApp**: +91 95095 99502
+- **Email**: info@marudhartoursindia.com
+- **Location**: Jaipur, Rajasthan, India

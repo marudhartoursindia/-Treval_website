@@ -32,15 +32,18 @@ export function HeroSlideshow() {
               isActive ? "opacity-100" : "opacity-0"
             }`}
           >
-            <Image
-              src={src}
-              alt={`Marudhar Tours Slideshow Image ${index + 1}`}
-              fill
-              priority={index === 0}
-              className={`object-cover object-center transition-transform duration-[5000ms] ease-out ${
-                isActive ? "scale-105" : "scale-100"
-              }`}
-            />
+            {isActive && (
+              <Image
+                src={src}
+                alt={`Marudhar Tours Slideshow Image ${index + 1}`}
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className={`object-cover object-center transition-transform duration-[5000ms] ease-out ${
+                  isActive ? "scale-105" : "scale-100"
+                }`}
+              />
+            )}
           </div>
         );
       })}

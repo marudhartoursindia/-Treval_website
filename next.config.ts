@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
       { protocol: "https", hostname: "**.wordpress.com" },
       { protocol: "https", hostname: "secure.gravatar.com" },
     ],

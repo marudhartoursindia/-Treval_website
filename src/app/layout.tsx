@@ -42,6 +42,8 @@ const kaushanScript = Kaushan_Script({
   display: "swap",
 });
 
+import Script from "next/script";
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   return {
@@ -50,12 +52,12 @@ export async function generateMetadata(): Promise<Metadata> {
       default: settings.seo_title || "Marudhar Tours India - Luxury Custom India Tour Packages",
     },
     description: settings.seo_description || "Bespoke luxury tour packages and private custom itineraries across India for travelers from the USA, UK, Japan, Switzerland, France, and Italy. Discover Rajasthan, Taj Mahal, Varanasi, and hidden gems with native expert guides.",
-    metadataBase: new URL("https://marudhartours.com"),
+    metadataBase: new URL("https://marudhartoursindia.com"),
     alternates: { canonical: "/" },
     openGraph: {
       title: settings.seo_title || "Marudhar Tours India",
       description: settings.seo_description || "Bespoke travel itineraries, private tours & desert safaris to Rajasthan and major Indian destinations.",
-      url: "https://marudhartours.com",
+      url: "https://marudhartoursindia.com",
       siteName: "Marudhar Tours India",
       images: [
         {
@@ -119,7 +121,9 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
-        <script
+        <Script
+          id="google-translate-init"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
               function googleTranslateElementInit() {
@@ -135,7 +139,10 @@ export default async function RootLayout({
             `
           }}
         />
-        <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
+        <Script
+          src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
+          strategy="lazyOnload"
+        />
       </head>
       <body className="min-h-full flex flex-col font-sans" suppressHydrationWarning>
         <DesignProvider>

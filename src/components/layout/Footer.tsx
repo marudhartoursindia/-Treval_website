@@ -10,7 +10,7 @@ interface FooterProps {
 export function Footer({ settings }: FooterProps) {
   const whatsappNumber = settings?.whatsapp_number || "919509599502";
   const phoneNumber = settings?.phone_number || "+91 95095 99502";
-  const contactEmail = settings?.contact_email || "sonusingh1985@gmail.com";
+  const contactEmail = settings?.contact_email || "info@marudhartoursindia.com";
   
   // Format the address with breaks if it has newlines
   const physicalAddress = settings?.physical_address || "P No2, Kamal Gatta Colony,\nTalkatora Road, Jaipur, Rajasthan — 302002";
@@ -63,20 +63,20 @@ export function Footer({ settings }: FooterProps) {
               </div>
             </Link>
 
-            <h3 className="font-playfair text-xl font-bold text-stone-900 leading-snug max-w-sm">
+            <h3 className="font-playfair text-2xl font-bold text-stone-900 leading-snug max-w-sm">
               Your smart guide to Royal Rajasthan
             </h3>
 
-            <p className="text-xs text-stone-700 leading-relaxed font-medium max-w-sm">
+            <p className="text-sm text-stone-700 leading-relaxed font-medium max-w-sm">
               Crafting bespoke luxury voyages, private guided heritage tours, and thrilling Thar desert camel safaris customized entirely to your style.
             </p>
 
             {/* Custom CTA Action button */}
             <div className="pt-2">
               <Link href="/custom-package">
-                <button className="flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white font-extrabold py-3 px-6 rounded-full shadow-md transition-all text-[11px] uppercase tracking-wider cursor-pointer group">
+                <button className="flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white font-extrabold py-3 px-6 rounded-full shadow-md transition-all text-xs uppercase tracking-wider cursor-pointer group">
                   <span>Create Custom Trip</span>
-                  <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                 </button>
               </Link>
             </div>
@@ -101,15 +101,6 @@ export function Footer({ settings }: FooterProps) {
                       <path d="M9 8H7v3h2v9h3v-9h3.7l.3-3H12V6.5c0-.8.2-1 1-1h2.7V2H13c-2.9 0-4 1.4-4 3.8V8z" />
                     </svg>
                   )
-                },
-                { 
-                  href: twitterUrl, 
-                  label: "Twitter",
-                  icon: (
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z" />
-                    </svg>
-                  )
                 }
               ].map((social, index) => (
                 <a
@@ -117,7 +108,7 @@ export function Footer({ settings }: FooterProps) {
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 flex items-center justify-center rounded-full border border-stone-300 hover:border-stone-900 bg-white text-stone-700 hover:text-stone-900 transition-all duration-300 shadow-sm"
+                  className="w-10 h-10 flex items-center justify-center rounded-full border border-stone-300 hover:border-stone-900 bg-white text-stone-700 hover:text-stone-900 transition-all duration-300 shadow-sm"
                   aria-label={social.label}
                 >
                   {social.icon}
@@ -128,10 +119,10 @@ export function Footer({ settings }: FooterProps) {
 
           {/* Column 2: Explore Links */}
           <div className="space-y-5 lg:col-span-2 md:pl-4">
-            <h4 className="text-[11px] uppercase tracking-[0.2em] font-bold text-stone-900">
+            <h4 className="text-xs uppercase tracking-[0.2em] font-bold text-stone-900">
               Menu
             </h4>
-            <ul className="space-y-3 text-xs font-semibold text-stone-600">
+            <ul className="space-y-3.5 text-sm font-semibold text-stone-600">
               {[
                 { label: "Destinations", href: "/destinations" },
                 { label: "Travel Packages", href: "/packages" },
@@ -153,10 +144,10 @@ export function Footer({ settings }: FooterProps) {
 
           {/* Column 3: Navigation / Legal */}
           <div className="space-y-5 lg:col-span-3">
-            <h4 className="text-[11px] uppercase tracking-[0.2em] font-bold text-stone-900">
+            <h4 className="text-xs uppercase tracking-[0.2em] font-bold text-stone-900">
               Navigation
             </h4>
-            <ul className="space-y-3 text-xs font-semibold text-stone-600">
+            <ul className="space-y-3.5 text-sm font-semibold text-stone-600">
               {[
                 { label: "Contact Us", href: "/contact" },
                 { label: "Privacy Policy", href: "#" },
@@ -176,12 +167,12 @@ export function Footer({ settings }: FooterProps) {
 
           {/* Column 4: Contact/Inquiries */}
           <div className="space-y-5 lg:col-span-3">
-            <h4 className="text-[11px] uppercase tracking-[0.2em] font-bold text-stone-900">
+            <h4 className="text-xs uppercase tracking-[0.2em] font-bold text-stone-900">
               Contact Info
             </h4>
-            <ul className="space-y-4 text-xs font-semibold text-stone-600">
+            <ul className="space-y-4 text-sm font-semibold text-stone-600">
               <li className="flex items-start gap-2.5">
-                <MapPin size={15} className="text-stone-800 shrink-0 mt-0.5" />
+                <MapPin size={17} className="text-stone-800 shrink-0 mt-0.5" />
                 <span className="leading-relaxed font-medium">
                   {addressLines.map((line, idx) => (
                     <span key={idx}>
@@ -192,24 +183,31 @@ export function Footer({ settings }: FooterProps) {
                 </span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone size={15} className="text-stone-800 shrink-0" />
+                <Phone size={17} className="text-stone-800 shrink-0" />
                 <a href={`tel:${phoneNumber.replace(/\s+/g, '')}`} className="hover:text-stone-900 transition-colors">
                   {phoneNumber}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Mail size={15} className="text-stone-800 shrink-0" />
-                <a href={`mailto:${contactEmail}`} className="hover:text-stone-900 transition-colors break-all">
-                  {contactEmail}
-                </a>
+              <li className="flex items-start gap-2.5">
+                <Mail size={17} className="text-stone-800 shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-1">
+                  <a href={`mailto:${contactEmail}`} className="hover:text-stone-900 transition-colors break-all">
+                    {contactEmail}
+                  </a>
+                  {contactEmail !== "sonusingh1985@gmail.com" && (
+                    <a href="mailto:sonusingh1985@gmail.com" className="hover:text-stone-900 transition-colors break-all text-stone-500 font-normal">
+                      sonusingh1985@gmail.com
+                    </a>
+                  )}
+                </div>
               </li>
             </ul>
           </div>
         </div>
 
         {/* ── Bottom Info & Copyright ── */}
-        <div className="border-t border-stone-200/60 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-stone-500 font-medium">
-          <p>© {new Date().getFullYear()} Marudhar Tours India. All rights reserved.</p>
+        <div className="border-t border-stone-200/60 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-stone-600 font-medium">
+          <p>© 2012  Marudhar Tours India. All rights reserved.</p>
           <div className="flex items-center space-x-2">
             <span>Built with ❤️ in Rajasthan</span>
           </div>

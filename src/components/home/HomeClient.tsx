@@ -130,25 +130,28 @@ export function HomeClient({ packages, destinations, testimonials, faqs, blogs, 
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 pt-4 justify-center">
-          {destinations.map((dest) => (
-            <Link
-              key={dest.id}
-              href={`/destinations/${dest.slug}`}
-              className="flex flex-col items-center group cursor-pointer space-y-3"
-            >
-              <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white group-hover:border-accent shadow-md transition-all duration-300">
-                <Image
-                  src={dest.featured_media_url || "https://images.unsplash.com/photo-1542401886-65d6c61db217?q=80&w=600"}
-                  alt={dest.title.rendered}
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-              </div>
-              <span className="text-xs font-bold text-primary tracking-wide text-center uppercase group-hover:text-accent transition-colors">
-                {dest.title.rendered}
-              </span>
-            </Link>
-          ))}
+          {destinations.map((dest) => {
+            const destTitle = typeof dest?.title === "string" ? dest.title : dest?.title?.rendered || "Destination";
+            return (
+              <Link
+                key={dest.id}
+                href={`/destinations/${dest.slug}`}
+                className="flex flex-col items-center group cursor-pointer space-y-3"
+              >
+                <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white group-hover:border-accent shadow-md transition-all duration-300">
+                  <Image
+                    src={dest.featured_media_url || "https://images.unsplash.com/photo-1542401886-65d6c61db217?q=80&w=600"}
+                    alt={destTitle}
+                    fill
+                    className="object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                </div>
+                <span className="text-xs font-bold text-primary tracking-wide text-center uppercase group-hover:text-accent transition-colors">
+                  {destTitle}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

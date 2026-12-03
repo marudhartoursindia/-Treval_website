@@ -20,7 +20,7 @@ export default async function ContactPage() {
   const addressLines = address.split("\n");
   const whatsappNumber = settings.whatsapp_number || "919509599502";
   const phoneNumber = settings.phone_number || "+91 95095 99502";
-  const contactEmail = settings.contact_email || "sonusingh1985@gmail.com";
+  const contactEmail = settings.contact_email || "info@marudhartoursindia.com";
   const mapEmbedUrl = settings.map_embed_url || "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3557.1226340587677!2d75.82338047612292!3d26.931326459287902!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x396db14f38d0d77b%3A0x39de143d5c60f180!2sPrity%20Guest%20House!5e0!3m2!1sen!2sin!4v1796307657332!5m2!1sen!2sin";
 
   return (
@@ -98,9 +98,16 @@ export default async function ContactPage() {
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-foreground/50 font-semibold mb-0.5">Email</p>
-                    <a href={`mailto:${contactEmail}`} className="text-xs text-foreground/80 font-light hover:text-accent transition-colors">
-                      {contactEmail}
-                    </a>
+                    <div className="flex flex-col gap-0.5">
+                      <a href={`mailto:${contactEmail}`} className="text-xs text-foreground/80 font-light hover:text-accent transition-colors">
+                        {contactEmail}
+                      </a>
+                      {contactEmail !== "sonusingh1985@gmail.com" && (
+                        <a href="mailto:sonusingh1985@gmail.com" className="text-xs text-foreground/60 font-light hover:text-accent transition-colors">
+                          sonusingh1985@gmail.com
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
