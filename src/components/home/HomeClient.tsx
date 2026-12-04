@@ -11,7 +11,6 @@ import {
 import { TravelPackage, Destination, Testimonial, FAQ, Blog, SiteSettings } from "@/lib/api";
 import { PackageCard } from "@/components/package/PackageCard";
 import { DestinationCard } from "@/components/destination/DestinationCard";
-import { HeroSearch } from "@/components/layout/HeroSearch";
 import { HeroSlideshow } from "@/components/layout/HeroSlideshow";
 import { TestimonialsSlider } from "@/components/layout/TestimonialsSlider";
 import { Accordion } from "@/components/ui/Accordion";
@@ -41,12 +40,6 @@ export function HomeClient({ packages, destinations, testimonials, faqs, blogs, 
     }
   };
 
-  // Format destinations for the hero dropdown search
-  const heroDestinations = destinations.map((d) => ({
-    slug: d.slug,
-    name: d.title.rendered,
-  }));
-
   // Accordion format for FAQs
   const faqItems = faqs.slice(0, 6).map((f) => ({
     title: f.title.rendered,
@@ -56,66 +49,69 @@ export function HomeClient({ packages, destinations, testimonials, faqs, blogs, 
   return (
     <div className="flex flex-col bg-stone-50 text-foreground font-modern">
       
-      {/* 1. Modern Hero Swiper Backdrop Section */}
-      <section className="relative min-h-[85vh] flex items-center justify-center bg-stone-100 py-20 px-6 -mt-[104px] overflow-hidden">
-        {/* Dynamic backdrop slider/visual overlay - light/warm gradient */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF9F6]/45 via-[#FAF9F6]/15 to-transparent z-10" />
-        <HeroSlideshow />
+      {/* First Viewport Fold: Hero + Category Icons Strip (fills remaining 100svh below sticky header) */}
+      <div className="min-h-[calc(100svh-104px)] sm:min-h-[calc(100svh-112px)] md:min-h-[calc(100svh-116px)] flex flex-col justify-between">
+        {/* 1. Modern Hero Swiper Backdrop Section */}
+        <section className="relative flex-1 flex items-center justify-center bg-stone-100 py-8 sm:py-10 md:py-12 px-4 sm:px-6">
+          {/* Dynamic backdrop slider/visual overlay - light/warm gradient */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#FAF9F6]/50 via-[#FAF9F6]/20 to-transparent z-10 pointer-events-none" />
+          <HeroSlideshow />
 
-        <div className="relative z-20 max-w-xl w-full text-left space-y-6 p-8 md:p-10 bg-white/40 backdrop-blur-md border border-white/30 rounded-3xl shadow-xl mx-auto mt-20">
-          <div className="inline-block bg-accent text-white text-xs uppercase tracking-[0.2em] px-5 py-2 font-extrabold rounded-full shadow-md">
-            Royal Indian Heritage
-          </div>
-          <h1 className="font-modern-serif text-4xl md:text-5xl font-extrabold text-stone-900 leading-tight tracking-tight">
-            {settings?.hero_title ? (
-              settings.hero_title
-            ) : (
-              <>
-                Discover Royal <br />
-                Rajasthan & India
-              </>
-            )}
-          </h1>
-          <p className="text-sm text-stone-850 font-medium leading-relaxed">
-            {settings?.hero_subtitle || "Experience bespoke luxury tours, Thar desert camel safaris, and custom itineraries curated by Marudhar Tours India. Tailored entirely to your choices."}
-          </p>
-          <div className="flex items-center gap-4 pt-2">
-            <Link href="/packages">
-              <button className="bg-stone-900 hover:bg-stone-850 text-white font-extrabold py-3.5 px-8 rounded-full shadow-md transition-all text-xs uppercase tracking-wider cursor-pointer">
-                Explore Now
-              </button>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Overlapping Hero Search Capsule Card */}
-      <div className="relative z-30 max-w-5xl mx-auto w-full px-6 mt-8 md:-mt-24">
-        <HeroSearch destinations={heroDestinations} />
-      </div>
-
-      {/* Floating Category Icons Grid */}
-      <section className="py-12 px-6 max-w-5xl mx-auto w-full">
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-6 justify-center">
-          {[
-            { label: "City Tour", icon: Compass },
-            { label: "Adventure", icon: Milestone },
-            { label: "Heritage", icon: Award },
-            { label: "Best Seller", icon: Trophy },
-            { label: "Customised", icon: Sliders },
-            { label: "Day Tours", icon: Calendar }
-          ].map((cat, idx) => (
-            <div key={idx} className="flex flex-col items-center text-center space-y-2 group cursor-pointer">
-              <div className="w-14 h-14 rounded-full border border-stone-200 bg-white flex items-center justify-center text-primary shadow-sm group-hover:bg-primary group-hover:text-white transition-all duration-300">
-                <cat.icon size={22} className="transition-transform group-hover:scale-110" />
-              </div>
-              <span className="text-[11px] font-semibold tracking-wider text-stone-600 uppercase">
-                {cat.label}
-              </span>
+          <div className="relative z-20 max-w-3xl w-full text-left space-y-4 sm:space-y-6 p-6 sm:p-10 md:p-12 bg-white/70 backdrop-blur-md border border-white/60 rounded-2xl shadow-[0_14px_40px_rgba(11,31,59,0.14)] mx-auto">
+            <div className="inline-block bg-accent text-white text-[10px] sm:text-xs uppercase tracking-[0.2em] px-4 sm:px-5 py-1.5 sm:py-2 font-extrabold rounded-full shadow-sm">
+              Royal Indian Heritage
             </div>
-          ))}
-        </div>
-      </section>
+            <h1 className="font-modern-serif text-3xl sm:text-5xl md:text-[52px] font-extrabold text-stone-900 leading-[1.12] tracking-tight">
+              {settings?.hero_title ? (
+                settings.hero_title
+              ) : (
+                <>
+                  Discover Royal <br />
+                  Rajasthan & India
+                </>
+              )}
+            </h1>
+            <p className="text-xs sm:text-base text-stone-800 font-medium leading-relaxed max-w-2xl">
+              {settings?.hero_subtitle || "Experience bespoke luxury tours, Thar desert camel safaris, and custom itineraries curated by Marudhar Tours India. Tailored entirely to your choices."}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
+              <Link href="/packages">
+                <button className="bg-[#0B1F3B] hover:bg-[#163660] text-white font-extrabold py-3 px-6 sm:py-3.5 sm:px-8 rounded-full shadow-sm transition-colors text-xs uppercase tracking-wider cursor-pointer">
+                  Explore Now
+                </button>
+              </Link>
+              <Link href="/custom-package">
+                <button className="bg-white/90 hover:bg-white border border-stone-300 hover:border-[#0B1F3B] text-[#0B1F3B] font-bold py-3 px-5 sm:py-3.5 sm:px-7 rounded-full transition-colors text-xs uppercase tracking-wider cursor-pointer">
+                  Customise Tour
+                </button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Floating Category Icons Grid (anchored at bottom of first screen) */}
+        <section className="w-full bg-stone-50 border-t border-stone-200/70 py-4 sm:py-6 md:py-7 px-4 sm:px-6 shrink-0">
+          <div className="max-w-5xl mx-auto grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-6 justify-center">
+            {[
+              { label: "City Tour", icon: Compass, href: "/packages" },
+              { label: "Adventure", icon: Milestone, href: "/packages" },
+              { label: "Heritage", icon: Award, href: "/packages" },
+              { label: "Best Seller", icon: Trophy, href: "/packages" },
+              { label: "Customised", icon: Sliders, href: "/custom-package" },
+              { label: "Day Tours", icon: Calendar, href: "/same-tour" }
+            ].map((cat, idx) => (
+              <Link key={idx} href={cat.href} className="flex flex-col items-center text-center space-y-1.5 sm:space-y-2 group cursor-pointer">
+                <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full border border-stone-200 bg-white flex items-center justify-center text-primary shadow-sm group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                  <cat.icon size={20} className="sm:w-[22px] sm:h-[22px] transition-transform group-hover:scale-110" />
+                </div>
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider text-stone-700 uppercase">
+                  {cat.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
 
       {/* 2. Popular Destinations (Kesari Style Circular Grid) */}
       <section className="py-12 md:py-16 px-6 max-w-[1400px] mx-auto w-full">

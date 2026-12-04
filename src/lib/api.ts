@@ -986,7 +986,7 @@ export async function getDestinations(): Promise<Destination[]> {
     }
     const combined = [...destinations];
     for (const mock of MOCK_DESTINATIONS) {
-      if (!combined.some(d => d.slug === mock.slug)) {
+      if (!combined.some((d) => d.id === mock.id || d.slug === mock.slug)) {
         combined.push(mock);
       }
     }
@@ -1018,12 +1018,15 @@ export async function getDestinationBySlug(slug: string): Promise<Destination | 
         console.warn(`getDestinationBySlug(${slug}): Failed fetching from WP. Trying sheets...`, wpErr);
       }
     }
+    const normalizedSlug = decodeURIComponent(slug).trim().toLowerCase();
     if (GOOGLE_SHEET_API) {
       const data = await getSheetsData();
-      const found = data.destinations.find(d => d.slug === slug);
+      const found = data.destinations.find(
+        (d) => (d.slug || "").trim().toLowerCase() === normalizedSlug
+      );
       if (found) return found;
     }
-    return MOCK_DESTINATIONS.find(d => d.slug === slug) || null;
+    return MOCK_DESTINATIONS.find((d) => d.slug.toLowerCase() === normalizedSlug) || null;
   } catch (error) {
     console.warn(`getDestinationBySlug(${slug}): Falling back to mock data.`, error);
     return MOCK_DESTINATIONS.find(d => d.slug === slug) || null;
@@ -1058,11 +1061,34 @@ export async function getTravelPackages(): Promise<TravelPackage[]> {
     if (packages.length === 0) {
       return MOCK_PACKAGES;
     }
-    const combined = [...packages];
+    const combined: TravelPackage[] = [];
+    const seenIds = new Set<number>();
+    const seenSlugs = new Set<string>();
+    const seenTitles = new Set<string>();
+
+    const addUniquePackage = (pkg: TravelPackage) => {
+      const normSlug = (pkg.slug || "").trim().toLowerCase();
+      const normTitle = (pkg.title?.rendered || "")
+        .replace(/<[^>]*>/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+      if (pkg.id && seenIds.has(pkg.id)) return;
+      if (normSlug && seenSlugs.has(normSlug)) return;
+      if (normTitle && seenTitles.has(normTitle)) return;
+
+      if (pkg.id) seenIds.add(pkg.id);
+      if (normSlug) seenSlugs.add(normSlug);
+      if (normTitle) seenTitles.add(normTitle);
+      combined.push(pkg);
+    };
+
+    for (const pkg of packages) {
+      addUniquePackage(pkg);
+    }
     for (const mock of MOCK_PACKAGES) {
-      if (!combined.some(p => p.slug === mock.slug)) {
-        combined.push(mock);
-      }
+      addUniquePackage(mock);
     }
     return combined;
   } catch (error) {
@@ -1093,12 +1119,15 @@ export async function getTravelPackageBySlug(slug: string): Promise<TravelPackag
         console.warn(`getTravelPackageBySlug(${slug}): Failed fetching from WP. Trying sheets...`, wpErr);
       }
     }
+    const normalizedSlug = decodeURIComponent(slug).trim().toLowerCase();
     if (GOOGLE_SHEET_API) {
       const data = await getSheetsData();
-      const found = data.packages.find(p => p.slug === slug);
+      const found = data.packages.find(
+        (p) => (p.slug || "").trim().toLowerCase() === normalizedSlug
+      );
       if (found) return found;
     }
-    return MOCK_PACKAGES.find(p => p.slug === slug) || null;
+    return MOCK_PACKAGES.find((p) => p.slug.toLowerCase() === normalizedSlug) || null;
   } catch (error) {
     console.warn(`getTravelPackageBySlug(${slug}): Falling back to mock data.`, error);
     return MOCK_PACKAGES.find(p => p.slug === slug) || null;

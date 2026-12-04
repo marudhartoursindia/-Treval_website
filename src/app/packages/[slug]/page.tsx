@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { MapPin, Calendar, Users, Hotel, Car } from "lucide-react";
+import { MapPin, Calendar, Hotel, Car, CheckCircle2, XCircle } from "lucide-react";
 import { getTravelPackageBySlug, getTravelPackages } from "@/lib/api";
 import { getTripSchema, getFAQPageSchema } from "@/lib/seo";
 import { PackageGallery } from "@/components/package/PackageGallery";
@@ -18,7 +18,7 @@ interface PageProps {
 // Generate Dynamic SEO tags
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  if (slug === "golden-triangle-and-spiritual-india" || slug.startsWith("same-day-")) {
+  if (slug.startsWith("same-day-")) {
     return {};
   }
   const pkg = await getTravelPackageBySlug(slug);
@@ -40,9 +40,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PackageDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  if (slug === "golden-triangle-and-spiritual-india") {
-    redirect("https://www.marudhartoursindia.com/golden-triangle");
-  }
   if (slug.startsWith("same-day-")) {
     redirect(`/same-tour/${slug}`);
   }
@@ -54,9 +51,23 @@ export default async function PackageDetailPage({ params }: PageProps) {
 
   // Fetch all packages to recommend related ones
   const allPackages = await getTravelPackages();
+  const currentCats = new Set(pkg.categories_names || []);
   const relatedPackages = allPackages
-    .filter((p) => p.slug !== slug && p.meta.destination_id === pkg.meta.destination_id)
+    .filter((p) => {
+      if (p.slug === slug) return false;
+      const sameDest =
+        Boolean(pkg.meta.destination_id && pkg.meta.destination_id > 0) &&
+        p.meta.destination_id === pkg.meta.destination_id;
+      const sharesCat = (p.categories_names || []).some((c) => currentCats.has(c));
+      return sameDest || sharesCat;
+    })
     .slice(0, 2);
+
+  const overviewPlain = (pkg.meta.overview || "").trim();
+  const contentHtml = (pkg.content?.rendered || "").trim();
+  const contentPlain = contentHtml.replace(/<[^>]*>/g, "").trim();
+  const showRichContent =
+    Boolean(contentPlain) && contentPlain !== overviewPlain;
 
   const itineraryItems = pkg.meta.day_wise_itinerary.map((day) => ({
     title: `Day ${day.day}: ${day.title}`,
@@ -119,14 +130,24 @@ export default async function PackageDetailPage({ params }: PageProps) {
             />
 
             {/* Overview */}
-            <section className="space-y-4">
-              <h2 className="font-playfair text-2xl font-bold border-b border-[var(--border-color)] pb-3">
-                Overview
-              </h2>
-              <p className="text-sm text-foreground/85 leading-relaxed font-light">
-                {pkg.meta.overview}
-              </p>
-            </section>
+            {(overviewPlain || showRichContent) && (
+              <section className="space-y-4">
+                <h2 className="font-playfair text-2xl font-bold border-b border-[var(--border-color)] pb-3">
+                  Overview
+                </h2>
+                {overviewPlain && (
+                  <p className="text-sm text-foreground/85 leading-relaxed font-light">
+                    {overviewPlain}
+                  </p>
+                )}
+                {showRichContent && (
+                  <div
+                    className="text-sm text-foreground/85 leading-relaxed font-light space-y-3 [&_h2]:font-playfair [&_h2]:text-lg [&_h2]:font-bold [&_h2]:pt-2 [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1"
+                    dangerouslySetInnerHTML={{ __html: contentHtml }}
+                  />
+                )}
+              </section>
+            )}
 
             {/* Highlights */}
             {pkg.meta.highlights.length > 0 && (
@@ -156,6 +177,42 @@ export default async function PackageDetailPage({ params }: PageProps) {
             )}
 
             {/* Inclusions & Exclusions */}
+            {(pkg.meta.included_services.length > 0 || pkg.meta.excluded_services.length > 0) && (
+              <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {pkg.meta.included_services.length > 0 && (
+                  <div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-white p-6">
+                    <h3 className="font-playfair text-lg font-bold flex items-center text-foreground">
+                      <CheckCircle2 size={18} className="text-emerald-700 mr-2 shrink-0" />
+                      Inclusions
+                    </h3>
+                    <ul className="space-y-2 text-xs text-foreground/85 font-light">
+                      {pkg.meta.included_services.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-emerald-700 font-bold shrink-0">✓</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {pkg.meta.excluded_services.length > 0 && (
+                  <div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-white p-6">
+                    <h3 className="font-playfair text-lg font-bold flex items-center text-foreground">
+                      <XCircle size={18} className="text-stone-500 mr-2 shrink-0" />
+                      Exclusions
+                    </h3>
+                    <ul className="space-y-2 text-xs text-foreground/85 font-light">
+                      {pkg.meta.excluded_services.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-stone-500 font-bold shrink-0">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
 
 
             {/* Hotels & Transportation */}

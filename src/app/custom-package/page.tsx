@@ -26,6 +26,20 @@ export default function CustomPackagePage() {
   const [otherCityText, setOtherCityText] = React.useState("");
 
   const [duration, setDuration] = React.useState<number>(7);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const durParam = parseInt(params.get("duration") || "", 10);
+      if (!Number.isNaN(durParam) && durParam >= 1 && durParam <= 30) {
+        setDuration(durParam);
+      }
+      const destParam = (params.get("destination") || "").toLowerCase().trim();
+      if (destParam && CITIES.some((c) => c.id === destParam)) {
+        setSelectedCities((prev) => (prev.includes(destParam) ? prev : [...prev, destParam]));
+      }
+    }
+  }, []);
   const [guests, setGuests] = React.useState<number>(2);
   const [hotelPref, setHotelPref] = React.useState<string>("heritage");
   const [guideOnDemand, setGuideOnDemand] = React.useState<string>("no");

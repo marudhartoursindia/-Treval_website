@@ -7,7 +7,7 @@ export function getTravelAgencySchema() {
     "@context": "https://schema.org",
     "@type": "TravelAgency",
     "name": "Marudhar Tours India",
-    "image": `${SITE_URL}/mti-logo.jpg`,
+    "image": `${SITE_URL}/logo.png`,
     "@id": `${SITE_URL}/#agency`,
     "url": SITE_URL,
     "telephone": "+91-98290-12345",
@@ -123,7 +123,7 @@ export function getBlogSchema(post: Blog) {
       "name": "Marudhar Tours India",
       "logo": {
         "@type": "ImageObject",
-        "url": `${SITE_URL}/mti-logo.jpg`
+        "url": `${SITE_URL}/logo.png`
       }
     },
     "description": post.excerpt.rendered.replace(/<[^>]*>/g, "")

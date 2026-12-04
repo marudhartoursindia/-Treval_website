@@ -75,7 +75,7 @@ export default function TajVaranasiPage() {
   return (
     <div className="flex flex-col">
       {/* Hero Banner Section */}
-      <section className="relative min-h-[50vh] md:min-h-[80vh] flex items-center justify-center bg-stone-950 py-20 px-6 -mt-[72px] overflow-hidden">
+      <section className="relative min-h-[50vh] md:min-h-[75vh] flex items-center justify-center bg-stone-950 py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/15 to-black/40 z-10" />
         <div className="absolute inset-0 z-0 bg-stone-900">
           <div className="w-full h-full opacity-45 bg-[url('https://images.unsplash.com/photo-1561361058-c24cecae35ca?q=80&w=1200')] bg-cover bg-center" />

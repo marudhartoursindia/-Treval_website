@@ -159,7 +159,7 @@ export default function TravelGuidePage() {
   return (
     <div className="flex flex-col">
       {/* Hero Banner Section */}
-      <section className="relative min-h-[40vh] md:min-h-[50vh] flex items-center justify-center bg-stone-950 py-20 px-6 -mt-[72px] overflow-hidden">
+      <section className="relative min-h-[40vh] md:min-h-[50vh] flex items-center justify-center bg-stone-950 py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/30 to-black/50 z-10" />
         <div className="absolute inset-0 z-0">
           <Image

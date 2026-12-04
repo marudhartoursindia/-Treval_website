@@ -1,12 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Search, RotateCcw, SlidersHorizontal, ArrowUpDown, Download, FileText } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, RotateCcw, SlidersHorizontal, ArrowUpDown, Download, FileText, X, AlertTriangle, ArrowRight, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TravelPackage, Destination } from "@/lib/api";
+import {
+  buildSearchIndex,
+  resolveLocationSearch,
+  packageMatchesDestinationOrQuery,
+  type LocationSearchResolution,
+} from "@/lib/searchLocations";
 import { PackageCard } from "./PackageCard";
 import { Button } from "../ui/Button";
-import { cn } from "@/lib/utils";
+import { LocationSearchBar } from "../search/LocationSearchBar";
 import Link from "next/link";
 
 interface PackagesClientProps {
@@ -14,6 +21,56 @@ interface PackagesClientProps {
   destinations: Destination[];
   hideDurationAndPDF?: boolean;
   hideSidebarAndHeader?: boolean;
+  showCompactSearch?: boolean;
+}
+
+const DURATION_OPTIONS = [
+  { label: "All Durations", value: "" },
+  { label: "1 Day", value: "1" },
+  { label: "2 Days", value: "2" },
+  { label: "3 Days", value: "3" },
+  { label: "4 Days", value: "4" },
+  { label: "5 Days", value: "5" },
+  { label: "6–9 Days", value: "6-9" },
+  { label: "10+ Days", value: "10+" },
+] as const;
+
+function getPackageDurationDays(pkg: TravelPackage): number | null {
+  const dur = (pkg.meta?.duration || "").trim();
+  const numMatch = dur.match(/(\d+)\s*Day/i) || dur.match(/^(\d+)$/);
+  if (numMatch) {
+    return parseInt(numMatch[1], 10);
+  }
+  if (/same\s*day|full\s*day|one\s*day/i.test(dur) || pkg.slug.startsWith("same-day-")) {
+    return 1;
+  }
+  if (pkg.meta?.day_wise_itinerary && pkg.meta.day_wise_itinerary.length > 0) {
+    return pkg.meta.day_wise_itinerary.length;
+  }
+  return null;
+}
+
+function matchesDurationFilter(days: number | null, filterVal: string): boolean {
+  if (!filterVal) return true;
+  if (days === null) return false;
+  if (filterVal === "1") return days === 1;
+  if (filterVal === "2") return days === 2;
+  if (filterVal === "3") return days === 3;
+  if (filterVal === "4") return days === 4;
+  if (filterVal === "5") return days === 5;
+  if (filterVal === "short") return days >= 1 && days <= 5;
+  if (filterVal === "medium" || filterVal === "6-9") return days >= 6 && days <= 9;
+  if (filterVal === "long" || filterVal === "10+") return days >= 10;
+  return true;
+}
+
+function getPackageCategories(pkg: TravelPackage): string[] {
+  const cats = (pkg.categories_names || []).map((c) => c.trim()).filter(Boolean);
+  const days = getPackageDurationDays(pkg);
+  if ((days === 1 || pkg.slug.startsWith("same-day-")) && !cats.includes("Same Day Tour")) {
+    cats.push("Same Day Tour");
+  }
+  return cats;
 }
 
 export function PackagesClient({
@@ -21,13 +78,23 @@ export function PackagesClient({
   destinations,
   hideDurationAndPDF = false,
   hideSidebarAndHeader = false,
+  showCompactSearch = false,
 }: PackagesClientProps) {
+  const router = useRouter();
   const [search, setSearch] = React.useState("");
   const [selectedDest, setSelectedDest] = React.useState("");
   const [selectedCat, setSelectedCat] = React.useState("");
   const [durationFilter, setDurationFilter] = React.useState("");
   const [sortBy, setSortBy] = React.useState("featured");
   const [isDownloading, setIsDownloading] = React.useState(false);
+  const [searchWarning, setSearchWarning] = React.useState<
+    Extract<LocationSearchResolution, { status: "spelling_mistake" | "not_found" }> | null
+  >(null);
+
+  const searchIndex = React.useMemo(
+    () => buildSearchIndex(destinations, initialPackages),
+    [destinations, initialPackages]
+  );
 
   const handleDownloadPDF = async () => {
     setIsDownloading(true);
@@ -191,9 +258,24 @@ export function PackagesClient({
   const categories = React.useMemo(() => {
     const cats = new Set<string>();
     initialPackages.forEach((pkg) => {
-      pkg.categories_names?.forEach((cat) => cats.add(cat));
+      getPackageCategories(pkg).forEach((cat) => cats.add(cat));
     });
-    return Array.from(cats);
+    return Array.from(cats).sort((a, b) => a.localeCompare(b));
+  }, [initialPackages]);
+
+  // Count packages per duration option for clear UI visibility
+  const durationCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const opt of DURATION_OPTIONS) {
+      if (!opt.value) {
+        counts[opt.value] = initialPackages.length;
+      } else {
+        counts[opt.value] = initialPackages.filter((pkg) =>
+          matchesDurationFilter(getPackageDurationDays(pkg), opt.value)
+        ).length;
+      }
+    }
+    return counts;
   }, [initialPackages]);
 
   // Reset all filters helper
@@ -203,57 +285,65 @@ export function PackagesClient({
     setSelectedCat("");
     setDurationFilter("");
     setSortBy("featured");
+    setSearchWarning(null);
+  };
+
+  // Explicit sidebar search submit -> redirect to exact page if matched, else warn on spelling mistake
+  const handleSidebarSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setSearchWarning(null);
+      return;
+    }
+    const resolution = resolveLocationSearch(trimmed, searchIndex);
+    if (resolution.status === "match") {
+      setSearchWarning(null);
+      router.push(resolution.item.href);
+      return;
+    }
+    if (resolution.status === "spelling_mistake" || resolution.status === "not_found") {
+      setSearchWarning(resolution);
+    }
   };
 
   // Filtering Logic
   const filteredPackages = React.useMemo(() => {
     return initialPackages
       .filter((pkg) => {
-        // Keyword Search
+        // Keyword Search (covers title, slug, destination, highlights, overview, itinerary)
         if (search) {
-          const query = search.toLowerCase().trim();
-          const titleMatch = pkg.title.rendered.toLowerCase().includes(query);
-          const highlightsMatch = pkg.meta.highlights.some(h => h.toLowerCase().includes(query));
-          const overviewMatch = pkg.meta.overview.toLowerCase().includes(query);
-          
-          const dest = destinations.find(d => d.id === pkg.meta.destination_id);
-          const destMatch = dest ? dest.title.rendered.toLowerCase().includes(query) : false;
-          
-          const catMatch = pkg.categories_names?.some(c => c.toLowerCase().includes(query)) || false;
-          
-          if (!titleMatch && !highlightsMatch && !overviewMatch && !destMatch && !catMatch) {
+          const matchedDest = destinations.find((d) =>
+            d.title.rendered.toLowerCase().includes(search.toLowerCase().trim())
+          );
+          if (!packageMatchesDestinationOrQuery(pkg, matchedDest || null, search)) {
             return false;
           }
         }
 
-        // Destination Filter
+        // Destination Filter (supports destination_id OR location name/itinerary match)
         if (selectedDest) {
           const dest = destinations.find((d) => d.slug === selectedDest);
-          if (dest && pkg.meta.destination_id !== dest.id) return false;
+          if (dest && !packageMatchesDestinationOrQuery(pkg, dest)) return false;
         }
 
         // Category Filter
-        if (selectedCat && !pkg.categories_names?.includes(selectedCat)) return false;
+        if (selectedCat && !getPackageCategories(pkg).includes(selectedCat)) return false;
 
-        // Duration Filter
+        // Duration Filter (exact days + ranges)
         if (durationFilter) {
-          // Parse number of days
-          const match = pkg.meta.duration.match(/(\d+)\s*Day/i);
-          if (match) {
-            const days = parseInt(match[1]);
-            if (durationFilter === "short" && days > 5) return false;
-            if (durationFilter === "medium" && (days < 6 || days > 9)) return false;
-            if (durationFilter === "long" && days < 10) return false;
-          }
+          const days = getPackageDurationDays(pkg);
+          if (!matchesDurationFilter(days, durationFilter)) return false;
         }
 
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === "duration") {
-          const aDays = parseInt(a.meta.duration.match(/(\d+)/)?.[0] || "0");
-          const bDays = parseInt(b.meta.duration.match(/(\d+)/)?.[0] || "0");
-          return bDays - aDays;
+        if (sortBy === "duration" || sortBy === "duration-desc") {
+          return (getPackageDurationDays(b) ?? 0) - (getPackageDurationDays(a) ?? 0);
+        }
+        if (sortBy === "duration-asc") {
+          return (getPackageDurationDays(a) ?? 999) - (getPackageDurationDays(b) ?? 999);
         }
         return 0; // default featured / no-sort
       });
@@ -279,21 +369,81 @@ export function PackagesClient({
           </div>
 
           {/* 1. Keyword Search */}
-          <div className="space-y-2">
-            <label className="text-[10px] uppercase tracking-wider text-accent font-semibold block">
-              Keyword Search
+          <form onSubmit={handleSidebarSearchSubmit} className="space-y-2.5">
+            <label
+              htmlFor="packages-sidebar-search"
+              className="text-[10px] uppercase tracking-wider text-accent font-semibold block"
+            >
+              Location / Package Search
             </label>
             <div className="relative">
               <input
+                id="packages-sidebar-search"
                 type="text"
-                placeholder="Search packages..."
+                placeholder="e.g. Jaipur, Delhi, Ranakpur..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[var(--card-bg)] border border-[var(--border-color)] px-4 py-2.5 pl-10 text-sm focus:outline-none focus:border-accent text-foreground"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setSearchWarning(null);
+                }}
+                className="no-focus-ring w-full bg-[var(--card-bg)] border border-[var(--border-color)] px-4 py-2.5 pl-10 pr-8 text-sm focus:outline-none focus:border-[#0B1F3B] text-foreground rounded-lg"
               />
-              <Search size={16} className="absolute left-3.5 top-3.5 text-foreground/45" />
+              <Search size={16} className="absolute left-3.5 top-3 text-foreground/45 pointer-events-none" />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setSearchWarning(null);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-2.5 p-0.5 rounded text-foreground/50 hover:text-foreground cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
-          </div>
+            <button
+              type="submit"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#0B1F3B] hover:bg-[#163660] text-white text-xs font-bold uppercase tracking-wider py-2.5 px-4 rounded-lg transition-colors cursor-pointer"
+            >
+              <Search size={14} />
+              <span>Search Location</span>
+            </button>
+
+            {searchWarning && (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-300 bg-[#FFFBF2] p-3 space-y-2 text-xs"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle size={14} className="text-amber-700 shrink-0 mt-0.5" />
+                  <p className="font-semibold text-stone-900">
+                    {searchWarning.status === "spelling_mistake"
+                      ? `Spelling mistake: "${searchWarning.query}" — kripya sahi spelling chunein:`
+                      : `"${searchWarning.query}" page available nahi hai.`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(searchWarning.status === "spelling_mistake"
+                    ? searchWarning.suggestions
+                    : searchWarning.popularLocations
+                  ).map((item) => (
+                    <button
+                      key={`${item.href}-${item.name}`}
+                      type="button"
+                      onClick={() => router.push(item.href)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-stone-300 bg-white hover:bg-[#0B1F3B] hover:text-white text-stone-900 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      <Sparkles size={11} className="text-accent" />
+                      <span>{item.name}</span>
+                      <ArrowRight size={11} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </form>
 
           {/* 2. Destination Filter */}
           <div className="space-y-2">
@@ -308,7 +458,7 @@ export function PackagesClient({
               <option value="">All Destinations</option>
               {destinations.map((dest) => (
                 <option key={dest.slug} value={dest.slug}>
-                  {dest.title.rendered}
+                  {dest.title.rendered.trim()}
                 </option>
               ))}
             </select>
@@ -335,32 +485,37 @@ export function PackagesClient({
 
           {/* 4. Duration Filter */}
           {!hideDurationAndPDF && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <label className="text-[10px] uppercase tracking-wider text-accent font-semibold block">
-                Duration
+                Duration (Days)
               </label>
-              <div className="space-y-2">
-                {[
-                  { label: "All Durations", value: "" },
-                  { label: "1-5 Days", value: "short" },
-                  { label: "6-9 Days", value: "medium" },
-                  { label: "10+ Days", value: "long" },
-                ].map((dur) => (
-                  <label
-                    key={dur.value}
-                    className="flex items-center space-x-3 text-xs text-foreground/85 cursor-pointer font-light select-none"
-                  >
-                    <input
-                      type="radio"
-                      name="duration"
-                      value={dur.value}
-                      checked={durationFilter === dur.value}
-                      onChange={() => setDurationFilter(dur.value)}
-                      className="accent-accent"
-                    />
-                    <span>{dur.label}</span>
-                  </label>
-                ))}
+              <div className="grid grid-cols-2 gap-2">
+                {DURATION_OPTIONS.map((dur) => {
+                  const isActive = durationFilter === dur.value;
+                  const count = durationCounts[dur.value] ?? 0;
+                  return (
+                    <button
+                      key={dur.value || "all"}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setDurationFilter(dur.value)}
+                      className={`px-2.5 py-2 rounded-lg border text-left text-xs font-medium transition-colors cursor-pointer flex items-center justify-between gap-1 ${
+                        isActive
+                          ? "bg-[#0B1F3B] text-white border-[#0B1F3B] font-semibold"
+                          : "bg-white text-stone-800 border-stone-200 hover:border-[#0B1F3B]/50 hover:bg-stone-50"
+                      }`}
+                    >
+                      <span className="truncate">{dur.label}</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded ${
+                          isActive ? "bg-white/20 text-white" : "bg-stone-100 text-stone-600"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -390,6 +545,20 @@ export function PackagesClient({
 
       {/* Main Listing Area */}
       <main className={hideSidebarAndHeader ? "w-full space-y-8" : "lg:col-span-3 space-y-8"}>
+        {/* Optional Compact Search Bar (e.g. Same Day Tours page) */}
+        {showCompactSearch && (
+          <div className="max-w-2xl">
+            <LocationSearchBar
+              destinations={[]}
+              packages={initialPackages}
+              variant="page"
+              label="Search Tour Location"
+              placeholder="Search city (e.g. Jaipur, Delhi, Ranakpur, Agra...)"
+              onQueryChange={setSearch}
+              syncLiveIndex={false}
+            />
+          </div>
+        )}
         {/* Sort header */}
         {!hideSidebarAndHeader && (
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[var(--border-color)] pb-4 space-y-4 sm:space-y-0">
@@ -406,6 +575,7 @@ export function PackagesClient({
                 className="bg-transparent border border-[var(--border-color)] px-3 py-1.5 focus:outline-none focus:border-accent text-foreground text-xs cursor-pointer w-full sm:w-auto"
               >
                 <option value="featured">Featured / Default</option>
+                <option value="duration-asc">Duration: Shortest First</option>
                 <option value="duration">Duration: Longest First</option>
               </select>
             </div>
@@ -436,18 +606,30 @@ export function PackagesClient({
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-center py-20 bg-stone-50 rounded-2xl border border-stone-200 space-y-5"
+              className="text-center py-16 px-6 bg-stone-50 rounded-2xl border border-stone-200 space-y-5"
             >
-              <p className="text-base md:text-lg font-bold text-stone-850 font-modern-serif">
-                No packages match your search criteria.
+              <p className="text-base md:text-lg font-bold text-stone-900 font-modern-serif">
+                {durationFilter
+                  ? `No ${
+                      DURATION_OPTIONS.find((d) => d.value === durationFilter)?.label || durationFilter
+                    } packages match your selection.`
+                  : "No packages match your search criteria."}
               </p>
-              <p className="text-xs md:text-sm text-stone-500 font-light max-w-md mx-auto px-4">
-                Don't worry! You can easily design a bespoke itinerary tailored exactly to your preferences and schedule.
+              <p className="text-xs md:text-sm text-stone-600 font-light max-w-md mx-auto">
+                Don&apos;t worry! We can craft a custom itinerary for your exact number of days, or you can switch to available durations below.
               </p>
-              <div className="flex flex-wrap justify-center gap-4 pt-2">
-                <Link href="/custom-package">
+              <div className="flex flex-wrap justify-center gap-3 pt-1">
+                <Link
+                  href={
+                    /^\d+$/.test(durationFilter)
+                      ? `/custom-package?duration=${durationFilter}`
+                      : "/custom-package"
+                  }
+                >
                   <Button className="bg-accent hover:bg-accent-hover text-white rounded-full px-6 font-extrabold text-xs uppercase tracking-wider shadow-sm">
-                    Customize Your Tour
+                    {durationFilter && /^\d+$/.test(durationFilter)
+                      ? `Customize ${durationFilter} Day Tour`
+                      : "Customize Your Tour"}
                   </Button>
                 </Link>
                 <Button variant="outline" onClick={handleReset} className="rounded-full px-6 text-xs uppercase tracking-wider">

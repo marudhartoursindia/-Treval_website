@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MapPin, Sun, CheckCircle, Info } from "lucide-react";
 import { getDestinationBySlug, getTravelPackages } from "@/lib/api";
 import { getDestinationSchema } from "@/lib/seo";
+import { packageMatchesDestinationOrQuery } from "@/lib/searchLocations";
 import { PackageCard } from "@/components/package/PackageCard";
 import { Button } from "@/components/ui/Button";
 
@@ -42,9 +43,11 @@ export default async function DestinationDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // Fetch travel packages related to this destination
+  // Fetch travel packages related to this destination (by destination_id, location name, or itinerary)
   const allPackages = await getTravelPackages();
-  const relatedPackages = allPackages.filter((p) => p.meta.destination_id === dest.id);
+  const relatedPackages = allPackages.filter((p) =>
+    packageMatchesDestinationOrQuery(p, dest)
+  );
 
   const schema = getDestinationSchema(dest);
 
@@ -56,7 +59,7 @@ export default async function DestinationDetailPage({ params }: PageProps) {
       />
 
       {/* Hero Banner */}
-      <section className="relative h-[45vh] md:h-[90vh] bg-stone-900 overflow-hidden flex items-center justify-center -mt-[72px]">
+      <section className="relative h-[45vh] md:h-[85vh] bg-stone-900 overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0 bg-black/60 z-10" />
         {dest.featured_media_url ? (
           <Image

@@ -44,23 +44,17 @@ export function Footer({ settings }: FooterProps) {
           
           {/* Column 1: Brand Info */}
           <div className="space-y-6 lg:col-span-4">
-            <Link href="/" className="group flex items-center space-x-3 w-fit">
-              <div className="relative w-12 h-12 overflow-hidden rounded-full border border-stone-300 bg-white flex-shrink-0 shadow-sm">
-                <Image
-                  src="/mti-logo.jpg"
-                  alt="Marudhar Tours India Logo"
-                  fill
-                  className="object-cover scale-105"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-playfair text-base font-extrabold tracking-widest text-stone-900 group-hover:text-accent transition-colors leading-none">
-                  MARUDHAR
-                </span>
-                <span className="text-[9px] tracking-[0.3em] uppercase text-accent font-extrabold leading-none mt-1.5">
-                  Tours India
-                </span>
-              </div>
+            <Link
+              href="/"
+              className="group inline-flex items-center bg-[#0A2240] hover:bg-[#123057] border border-accent/40 rounded-xl px-5 py-2.5 transition-colors w-fit"
+            >
+              <Image
+                src="/logo.png"
+                alt="Marudhar Tours India Logo"
+                width={230}
+                height={78}
+                className="h-14 sm:h-16 w-auto object-contain"
+              />
             </Link>
 
             <h3 className="font-playfair text-2xl font-bold text-stone-900 leading-snug max-w-sm">

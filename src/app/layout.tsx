@@ -6,9 +6,11 @@ import { Footer } from "@/components/layout/Footer";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { FloatingButtons } from "@/components/layout/FloatingButtons";
 import { NetworkStatus } from "@/components/layout/NetworkStatus";
+import { FaviconLoader } from "@/components/layout/FaviconLoader";
 import { getTravelAgencySchema } from "@/lib/seo";
 import { DesignProvider } from "@/context/DesignContext";
-import { getSiteSettings } from "@/lib/api";
+import { getSiteSettings, getDestinations, getTravelPackages } from "@/lib/api";
+import { buildSearchIndex } from "@/lib/searchLocations";
 
 const inter = Inter({
   variable: "--font-sans",
@@ -119,7 +121,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const schema = getTravelAgencySchema();
-  const settings = await getSiteSettings();
+  const [settings, destinations, packages] = await Promise.all([
+    getSiteSettings(),
+    getDestinations(),
+    getTravelPackages(),
+  ]);
+  const initialSearchItems = buildSearchIndex(destinations, packages);
 
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable} ${plusJakarta.variable} ${averiaSerif.variable} ${kaushanScript.variable} h-full antialiased`} suppressHydrationWarning>
@@ -156,10 +163,11 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans" suppressHydrationWarning>
         <DesignProvider>
+          <FaviconLoader />
           <div id="google_translate_element" style={{ display: "none" }} />
           <NetworkStatus />
-          <Header />
-          <main className="flex-grow pt-[72px]">
+          <Header initialSearchItems={initialSearchItems} />
+          <main className="flex-grow">
             <Breadcrumbs />
             {children}
           </main>

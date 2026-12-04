@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import { Menu, X, PhoneCall, Globe, Search, ChevronDown, Mail } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { buildSearchIndex, type SearchIndexItem } from "@/lib/searchLocations";
+import { NavbarSearch } from "../search/NavbarSearch";
+import { LocationSearchBar } from "../search/LocationSearchBar";
 
 const LANGUAGES = [
   { code: "en", name: "English", nativeName: "English (EN)" },
@@ -62,7 +65,11 @@ const NAVIGATION_ITEMS = [
   { label: "Contact", href: "/contact" },
 ];
 
-export function Header() {
+interface HeaderProps {
+  initialSearchItems?: SearchIndexItem[];
+}
+
+export function Header({ initialSearchItems }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [expandedDropdown, setExpandedDropdown] = React.useState<string | null>(null);
   const pathname = usePathname();
@@ -70,6 +77,10 @@ export function Header() {
   const [langDropdownOpen, setLangDropdownOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const searchItems = React.useMemo(
+    () => initialSearchItems ?? buildSearchIndex([], []),
+    [initialSearchItems]
+  );
 
   React.useEffect(() => {
     const getLanguage = () => {
@@ -123,7 +134,7 @@ export function Header() {
   const currentLangObj = LANGUAGES.find((l) => l.code === currentLang) || LANGUAGES[0];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white shadow-md border-b border-stone-200">
+    <header className="sticky top-0 z-50 w-full bg-white shadow-md border-b border-stone-200">
       {/* Top utility row */}
       <div className="bg-[#0A2240] text-white text-xs uppercase tracking-wider py-2 px-6 md:px-12 flex justify-between items-center">
         <div className="flex items-center space-x-6">
@@ -201,37 +212,32 @@ export function Header() {
       </div>
 
       {/* Main header row */}
-      <div className="px-6 md:px-12 py-3 flex justify-between items-center max-w-[1600px] mx-auto w-full">
+      <div className="px-6 md:px-12 py-2 flex justify-between items-center max-w-[1600px] mx-auto w-full">
         {/* Logo */}
-        <Link href="/" className="group flex items-center space-x-3 shrink-0">
-          <div className="relative w-11 h-11 overflow-hidden rounded-full border border-accent bg-[#0A2240] flex-shrink-0">
-            <Image
-              src="/mti-logo.jpg"
-              alt="Marudhar Tours India Logo"
-              fill
-              className="object-cover scale-105"
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-modern-serif text-base font-extrabold tracking-widest text-[#0A2240] group-hover:text-accent transition-colors leading-none">
-              MARUDHAR
-            </span>
-            <span className="text-[9px] tracking-[0.3em] uppercase text-accent font-semibold leading-none mt-1.5">
-              Tours India
-            </span>
-          </div>
+        <Link
+          href="/"
+          className="group inline-flex items-center bg-[#0A2240] hover:bg-[#123057] border border-accent/40 rounded-xl px-4 py-1.5 transition-colors shrink-0"
+        >
+          <Image
+            src="/logo.png"
+            alt="Marudhar Tours India Logo"
+            width={184}
+            height={62}
+            priority
+            className="h-10 sm:h-11 md:h-12 w-auto object-contain"
+          />
         </Link>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8">
+        <nav className="hidden lg:flex items-center space-x-4 xl:space-x-7">
           {NAVIGATION_ITEMS.map((item) => {
             if (item.children) {
               const isAnyChildActive = item.children.some((child) => pathname === child.href);
               return (
-                <div key={item.label} className="relative group py-2">
+                <div key={item.label} className="relative group py-2 shrink-0">
                   <button
                     className={cn(
-                      "text-[13px] xl:text-[14px] uppercase tracking-wider font-bold transition-colors flex items-center gap-1 cursor-pointer",
+                      "text-[13px] xl:text-[14px] uppercase tracking-wider font-bold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap",
                       isAnyChildActive ? "text-accent" : "text-stone-700 hover:text-accent"
                     )}
                   >
@@ -261,7 +267,7 @@ export function Header() {
                 key={item.href}
                 href={item.href || "#"}
                 className={cn(
-                  "text-[13px] xl:text-[14px] uppercase tracking-wider font-bold transition-colors py-2",
+                  "text-[13px] xl:text-[14px] uppercase tracking-wider font-bold transition-colors py-2 whitespace-nowrap shrink-0",
                   isActive ? "text-accent" : "text-stone-700 hover:text-accent"
                 )}
               >
@@ -269,6 +275,9 @@ export function Header() {
               </Link>
             );
           })}
+
+          {/* Hover-Slide Search inside Menu Bar */}
+          <NavbarSearch initialItems={searchItems} />
         </nav>
 
         {/* Mobile menu trigger */}
@@ -285,7 +294,14 @@ export function Header() {
 
       {/* Mobile menu drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-x-0 top-[104px] z-40 bg-white border-b border-stone-200 shadow-2xl lg:hidden flex flex-col px-6 py-6 space-y-4 max-h-[calc(100vh-104px)] overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 z-40 bg-white border-b border-stone-200 shadow-2xl lg:hidden flex flex-col px-6 py-6 space-y-5 max-h-[calc(100dvh-7rem)] overflow-y-auto">
+          <LocationSearchBar
+            initialItems={searchItems}
+            variant="compact"
+            placeholder="Search location (Jaipur, Delhi...)"
+            syncLiveIndex={true}
+            onNavigate={() => setMobileMenuOpen(false)}
+          />
           <div className="flex flex-col space-y-4">
             {NAVIGATION_ITEMS.map((item) => {
               if (item.children) {

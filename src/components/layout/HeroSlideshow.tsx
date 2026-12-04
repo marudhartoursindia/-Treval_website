@@ -22,7 +22,7 @@ export function HeroSlideshow() {
 
 
   return (
-    <div className="absolute inset-0 z-0">
+    <div className="absolute inset-0 z-0 overflow-hidden">
       {IMAGES.map((src, index) => {
         const isActive = index === currentIndex;
         return (

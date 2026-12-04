@@ -69,7 +69,7 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
@@ -77,10 +77,17 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-primary);
 }
 
-input:focus, textarea:focus, select:focus {
+input:not(.no-focus-ring):focus, textarea:focus, select:focus {
   border-color: var(--color-accent) !important;
   outline: none !important;
   box-shadow: 0 0 0 1px var(--color-accent) !important;
+}
+
+.no-focus-ring:focus,
+.no-focus-ring:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
 }
 
 /* Custom Scrollbar */
@@ -209,9 +216,7 @@ iframe.skiptranslate,
   box-shadow: none !important;
 }
 
-.theme-modern main {
-  padding-top: 104px !important;
-}
+/* Modern theme main container */
 
 /* Allow hero background images but keep a dark gradient overlay for text readability */
 .theme-modern section.relative.bg-stone-950 {
