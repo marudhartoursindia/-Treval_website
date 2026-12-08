@@ -1,0 +1,48 @@
+name: Build .next for cPanel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - "public/uploads/**"
+      - "README.md"
+
+jobs:
+  build-cpanel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Prepare cPanel matching app path
+        run: |
+          sudo mkdir -p /home/marudhar
+          sudo cp -a "$GITHUB_WORKSPACE" /home/marudhar/travel-website
+          sudo chown -R "$(id -u):$(id -g)" /home/marudhar/travel-website
+
+      - name: Install dependencies and build production .next
+        working-directory: /home/marudhar/travel-website
+        run: |
+          npm ci
+          npx next build --webpack
+          ls -la .next/BUILD_ID
+
+      - name: Package .next for cPanel upload
+        working-directory: /home/marudhar/travel-website
+        run: |
+          zip -r "$GITHUB_WORKSPACE/cpanel-dot-next.zip" .next -x ".next/cache/*"
+          ls -lh "$GITHUB_WORKSPACE/cpanel-dot-next.zip"
+
+      - name: Upload cpanel-dot-next artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-dot-next
+          path: ${{ github.workspace }}/cpanel-dot-next.zip
+          retention-days: 7
