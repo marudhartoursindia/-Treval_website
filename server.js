@@ -4,7 +4,9 @@ const next = require("next");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
-const port = parseInt(process.env.PORT || "3000", 10);
+const rawPort = process.env.PORT;
+const port = rawPort && /^\d+$/.test(rawPort) ? parseInt(rawPort, 10) : 3000;
+const listenTarget = rawPort || port;
 
 const app = next({ dev, dir: __dirname, hostname, port });
 const handle = app.getRequestHandler();
@@ -20,8 +22,8 @@ app
         res.statusCode = 500;
         res.end("internal server error");
       }
-    }).listen(port, () => {
-      console.log(`> Ready on http://${hostname}:${port} (${dev ? "development" : "production"})`);
+    }).listen(listenTarget, () => {
+      console.log(`> Ready on http://${hostname}:${listenTarget} (${dev ? "development" : "production"})`);
     });
   })
   .catch((err) => {
