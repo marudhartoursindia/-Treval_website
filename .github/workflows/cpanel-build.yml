@@ -1,4 +1,4 @@
-name: Build .next for cPanel
+name: Build and Deploy to cPanel
 
 on:
   workflow_dispatch:
@@ -32,12 +32,13 @@ jobs:
         run: |
           npm ci
           npx next build --webpack
-          ls -la .next/BUILD_ID
+          ls -la .next/BUILD_ID .next/prerender-manifest.json
+          rm -rf .next/cache
 
-      - name: Package .next for cPanel upload
+      - name: Package .next for manual fallback upload
         working-directory: /home/marudhar/travel-website
         run: |
-          zip -r "$GITHUB_WORKSPACE/cpanel-dot-next.zip" .next -x ".next/cache/*"
+          zip -r "$GITHUB_WORKSPACE/cpanel-dot-next.zip" .next
           ls -lh "$GITHUB_WORKSPACE/cpanel-dot-next.zip"
 
       - name: Upload cpanel-dot-next artifact
@@ -46,3 +47,63 @@ jobs:
           name: cpanel-dot-next
           path: ${{ github.workspace }}/cpanel-dot-next.zip
           retention-days: 7
+
+      - name: Deploy build and code to cPanel via FTP
+        working-directory: /home/marudhar/travel-website
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_REMOTE_DIR: ${{ secrets.FTP_REMOTE_DIR }}
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "FTP secrets (FTP_SERVER / FTP_USERNAME / FTP_PASSWORD) not configured yet; skipping automatic cPanel deploy."
+            exit 0
+          fi
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+
+          mkdir -p /tmp/cpanel-root
+          for f in server.js next.config.ts package.json package-lock.json tsconfig.json postcss.config.mjs eslint.config.mjs next-env.d.ts; do
+            [ -f "$f" ] && cp "$f" /tmp/cpanel-root/
+          done
+
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > /tmp/restart.txt
+
+          node -e '
+            const fs = require("fs");
+            const q = (s) => "\"" + String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+            const user = process.env.FTP_USERNAME;
+            const pass = process.env.FTP_PASSWORD;
+            const host = process.env.FTP_SERVER;
+            let dir = (process.env.FTP_REMOTE_DIR || "/travel-website").trim();
+            if (dir.length > 1) dir = dir.replace(/\/+$/, "");
+            if (!dir) dir = "/";
+            const lines = [
+              "set cmd:fail-exit yes",
+              "set ftp:ssl-allow yes",
+              "set ftp:ssl-force no",
+              "set ssl:verify-certificate no",
+              "set ftp:passive-mode yes",
+              "set net:timeout 30",
+              "set net:max-retries 3",
+              `open -u ${q(user)},${q(pass)} ${q(host)}`,
+              `cd ${q(dir)}`,
+              "get package.json -o /dev/null",
+              "mirror -R --delete --parallel=4 .next .next",
+              "mirror -R --delete --parallel=4 src src",
+              "mirror -R --delete --parallel=2 scripts scripts",
+              "mirror -R --delete --parallel=3 --exclude ^uploads/ public public",
+              "mirror -R --parallel=2 public/uploads public/uploads",
+              "mirror -R --parallel=2 /tmp/cpanel-root .",
+              "mkdir -f tmp",
+              "put /tmp/restart.txt -o tmp/restart.txt",
+              "bye",
+            ];
+            fs.writeFileSync("/tmp/lftp-deploy.txt", lines.join("\n") + "\n");
+          '
+
+          lftp -f /tmp/lftp-deploy.txt
+          rm -f /tmp/lftp-deploy.txt /tmp/restart.txt
+          echo "Auto-deployed to cPanel and triggered LiteSpeed restart!"
