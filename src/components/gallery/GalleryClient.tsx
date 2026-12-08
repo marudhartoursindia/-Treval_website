@@ -2,14 +2,15 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { X, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Image as ImageIcon, Play } from "lucide-react";
 import { GalleryItem } from "@/lib/api";
+import { isVideoUrl } from "@/lib/mediaUtils";
 
 interface GalleryClientProps {
   initialItems: GalleryItem[];
 }
 
-const CATEGORIES = ["All", "Destinations", "Tours", "Transport", "Hotels"];
+const CATEGORIES = ["All", "Destinations", "Tours", "Transport", "Hotels", "Videos"];
 
 export default function GalleryClient({ initialItems }: GalleryClientProps) {
   const [activeCategory, setActiveCategory] = React.useState("All");
@@ -17,6 +18,12 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
 
   const filteredItems = React.useMemo(() => {
     if (activeCategory === "All") return initialItems;
+    if (activeCategory === "Videos") {
+      return initialItems.filter(
+        (item) =>
+          item.category?.toLowerCase() === "videos" || isVideoUrl(item.image_url)
+      );
+    }
     return initialItems.filter(
       (item) => item.category?.toLowerCase() === activeCategory.toLowerCase()
     );
@@ -87,12 +94,27 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
               className="group relative cursor-pointer overflow-hidden border border-stone-200 bg-white aspect-[4/3] transition-all duration-500 hover:shadow-[0_15px_40px_rgba(0,0,0,0.08)] hover:-translate-y-1"
             >
               <div className="relative w-full h-full overflow-hidden">
-                <img
-                  src={item.image_url}
-                  alt={item.title || "Gallery image"}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy"
-                />
+                {isVideoUrl(item.image_url) ? (
+                  <>
+                    <video
+                      src={item.image_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 bg-stone-900"
+                    />
+                    <span className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/70 text-white flex items-center justify-center border border-white/30">
+                      <Play size={15} className="ml-0.5" />
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={item.image_url}
+                    alt={item.title || "Gallery image"}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                )}
               </div>
               {/* Overlay on Hover */}
               <div className="absolute inset-0 bg-stone-950/45 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
@@ -130,16 +152,26 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
             <ChevronLeft size={24} />
           </button>
 
-          {/* Image Container */}
+          {/* Media Container */}
           <div
             className="relative max-w-5xl max-h-[80vh] w-full h-full flex flex-col items-center justify-center space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={filteredItems[lightboxIndex].image_url}
-              alt={filteredItems[lightboxIndex].title || "Lightbox image"}
-              className="max-w-full max-h-[72vh] object-contain shadow-2xl border border-stone-800"
-            />
+            {isVideoUrl(filteredItems[lightboxIndex].image_url) ? (
+              <video
+                src={filteredItems[lightboxIndex].image_url}
+                controls
+                autoPlay
+                playsInline
+                className="max-w-full max-h-[72vh] shadow-2xl border border-stone-800 bg-black"
+              />
+            ) : (
+              <img
+                src={filteredItems[lightboxIndex].image_url}
+                alt={filteredItems[lightboxIndex].title || "Lightbox image"}
+                className="max-w-full max-h-[72vh] object-contain shadow-2xl border border-stone-800"
+              />
+            )}
             <div className="text-center text-white space-y-1 px-4">
               <span className="text-[9px] uppercase tracking-widest text-accent font-bold">
                 {filteredItems[lightboxIndex].category}

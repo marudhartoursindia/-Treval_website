@@ -6,6 +6,7 @@ import {
   RefreshCw, FileSpreadsheet, Eye, EyeOff, Save, ChevronRight, LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { isVideoUrl } from "@/lib/mediaUtils";
 
 const SECRET_TOKEN = "MarudharToursSecureToken2026"; // Must match Apps Script
 
@@ -483,9 +484,19 @@ export default function AdminPage() {
                       {activeTab === "gallery" && (
                         <td className="p-4">
                           {item.image_url ? (
-                            <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover border border-stone-200" />
+                            isVideoUrl(item.image_url) ? (
+                              <video
+                                src={item.image_url}
+                                muted
+                                playsInline
+                                preload="metadata"
+                                className="w-12 h-12 object-cover border border-stone-200 bg-stone-900"
+                              />
+                            ) : (
+                              <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover border border-stone-200" />
+                            )
                           ) : (
-                            <span className="text-stone-400">No Image</span>
+                            <span className="text-stone-400">No Media</span>
                           )}
                         </td>
                       )}
@@ -1018,6 +1029,7 @@ export default function AdminPage() {
                       <option value="Tours">Tours</option>
                       <option value="Transport">Transport</option>
                       <option value="Hotels">Hotels</option>
+                      <option value="Videos">Videos</option>
                     </select>
                   </div>
                   <div className="space-y-1">
@@ -1039,7 +1051,7 @@ export default function AdminPage() {
               {formState.sheet !== "faqs" && (
                 <div className="space-y-1">
                   <label className="text-[9px] uppercase tracking-wider text-foreground/50 font-bold block">
-                    {formState.sheet === "gallery" ? "Gallery Image URL" : "Featured Image"}
+                    {formState.sheet === "gallery" ? "Gallery Image / Video URL" : "Featured Image"}
                   </label>
                   <div className="flex gap-2 items-center">
                     <input
@@ -1055,13 +1067,23 @@ export default function AdminPage() {
                         }
                       })}
                       className="flex-grow bg-[var(--background)] border border-[var(--border-color)] px-3 py-2 text-xs focus:outline-none focus:border-accent text-foreground"
-                      placeholder="https://images.unsplash.com/... or upload using button"
+                      placeholder="https://... or upload using button"
                     />
-                    <label className="cursor-pointer bg-accent hover:bg-accent/80 text-primary px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors select-none flex items-center justify-center min-w-[100px] text-center">
-                      {isUploadingImage ? <Loader2 size={12} className="animate-spin text-primary" /> : "Upload Image"}
+                    <label className="cursor-pointer bg-accent hover:bg-accent/80 text-primary px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors select-none flex items-center justify-center min-w-[110px] text-center">
+                      {isUploadingImage ? (
+                        <Loader2 size={12} className="animate-spin text-primary" />
+                      ) : formState.sheet === "gallery" ? (
+                        "Upload Media"
+                      ) : (
+                        "Upload Image"
+                      )}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={
+                          formState.sheet === "gallery"
+                            ? "image/*,video/mp4,video/webm,video/quicktime"
+                            : "image/*"
+                        }
                         className="hidden"
                         onChange={async (e) => {
                           const file = e.target.files?.[0];

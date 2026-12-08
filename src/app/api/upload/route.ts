@@ -1,5 +1,8 @@
-import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
+import { saveUploadedMedia } from "@/lib/mediaStorage";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
@@ -10,17 +13,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    // Upload directly to Vercel Blob storage
-    const blob = await put(file.name, file, {
-      access: "public",
-      addRandomSuffix: true,
-    });
+    const saved = await saveUploadedMedia(file);
 
-    // Return the uploaded image URL
-    return NextResponse.json({ url: blob.url });
-  } catch (error: any) {
+    return NextResponse.json({
+      url: saved.url,
+      mediaType: saved.mediaType,
+      size: saved.size,
+      filename: saved.filename,
+      githubSynced: saved.githubSynced,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to upload file";
     console.error("Upload handler error:", error);
-    return NextResponse.json({ error: error.message || "Failed to upload file" }, { status: 500 });
+    const status =
+      message.startsWith("Unsupported") ||
+      message.includes("must be 20 MB") ||
+      message.includes("GITHUB_MEDIA_TOKEN")
+        ? 400
+        : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }
-
