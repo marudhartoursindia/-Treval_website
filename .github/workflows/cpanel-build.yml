@@ -69,6 +69,7 @@ jobs:
             [ -f "$f" ] && cp "$f" /tmp/cpanel-root/
           done
 
+          rm -f /tmp/verify-pkg.json
           date -u +"%Y-%m-%dT%H:%M:%SZ" > /tmp/restart.txt
 
           node -e '
@@ -89,7 +90,7 @@ jobs:
               "set net:max-retries 3",
               `open --env-password -u ${q(user)} ${q(host)}`,
               `cd ${q(dir)}`,
-              "get package.json -o /dev/null",
+              "get package.json -o /tmp/verify-pkg.json",
               "mirror -R --delete --parallel=4 .next .next",
               "mirror -R --delete --parallel=4 src src",
               "mirror -R --delete --parallel=2 scripts scripts",
@@ -104,5 +105,5 @@ jobs:
           '
 
           LFTP_PASSWORD="$FTP_PASSWORD" lftp -f /tmp/lftp-deploy.txt
-          rm -f /tmp/lftp-deploy.txt /tmp/restart.txt
+          rm -f /tmp/verify-pkg.json /tmp/lftp-deploy.txt /tmp/restart.txt
           echo "Auto-deployed to cPanel and triggered LiteSpeed restart!"
