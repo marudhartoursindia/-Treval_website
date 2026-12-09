@@ -59,7 +59,17 @@ const nextConfig: NextConfig = {
         source: "/packages/golden-triangle-tour",
         destination: "/golden-triangle",
         permanent: true,
-      }
+      },
+      {
+        source: "/same-day-tours",
+        destination: "/same-tour",
+        permanent: true,
+      },
+      {
+        source: "/destinations/rajasthan",
+        destination: "/packages",
+        permanent: true,
+      },
     ];
   },
 };
