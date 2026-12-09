@@ -144,8 +144,8 @@ export function Footer({ settings }: FooterProps) {
             <ul className="space-y-3.5 text-sm font-semibold text-stone-600">
               {[
                 { label: "Contact Us", href: "/contact" },
-                { label: "Privacy Policy", href: "#" },
-                { label: "Terms of Service", href: "#" }
+                { label: "Privacy Policy", href: "/legal-policies#privacy-policy" },
+                { label: "Terms & Conditions", href: "/legal-policies#terms-and-conditions" }
               ].map((link, idx) => (
                 <li key={idx}>
                   <Link 
