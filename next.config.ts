@@ -70,6 +70,31 @@ const nextConfig: NextConfig = {
         destination: "/packages",
         permanent: true,
       },
+      {
+        source: "/same-tour/sawai-madhopur",
+        destination: "/same-tour/same-day-sawai-madhopur",
+        permanent: true,
+      },
+      {
+        source: "/packages/Same%20Day%20Tour",
+        destination: "/same-tour",
+        permanent: true,
+      },
+      {
+        source: "/packages/Same Day Tour",
+        destination: "/same-tour",
+        permanent: true,
+      },
+      {
+        source: "/destinations/Explore%20the%20UNESCO%20World%20Heritage%20Temples",
+        destination: "/destinations/exploretheunescoworldheritagetemples",
+        permanent: true,
+      },
+      {
+        source: "/destinations/Explore the UNESCO World Heritage Temples",
+        destination: "/destinations/exploretheunescoworldheritagetemples",
+        permanent: true,
+      },
     ];
   },
 };
