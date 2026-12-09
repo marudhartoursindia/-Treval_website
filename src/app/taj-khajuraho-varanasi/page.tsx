@@ -4,12 +4,23 @@ import Image from "next/image";
 import { MapPin, Calendar, Hotel, Car, Award, Sparkles, Map } from "lucide-react";
 import { InquiryForm } from "@/components/package/InquiryForm";
 import { Accordion } from "@/components/ui/Accordion";
+import { getBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Taj with Khajuraho & Varanasi Tour - 8 Days Itinerary",
   description: "A complete custom tour covering the Taj Mahal in Agra, the erotic temples of Khajuraho, and the spiritual city of Varanasi.",
   alternates: {
     canonical: "/taj-khajuraho-varanasi",
+  },
+  openGraph: {
+    title: "Taj with Khajuraho & Varanasi Tour - 8 Days | Marudhar Tours India",
+    description: "A complete private custom tour covering Taj Mahal Agra, UNESCO Khajuraho Temples, Orchha, and Varanasi.",
+    url: "/taj-khajuraho-varanasi",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Taj with Khajuraho & Varanasi Tour - 8 Days | Marudhar Tours India",
+    description: "Private 8-day cultural journey across Agra, Khajuraho, and Varanasi.",
   },
 };
 
@@ -84,8 +95,30 @@ export default function TajKhajurahoVaranasiPage() {
     "Morning boat ride on the Ganges & excursion to sacred Sarnath"
   ];
 
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Taj, Khajuraho & Varanasi Tour", path: "/taj-khajuraho-varanasi" },
+  ]);
+  const tripSchema = {
+    "@context": "https://schema.org",
+    "@type": "Trip",
+    name: "Taj with Khajuraho & Varanasi Tour - 8 Days",
+    description: "Private 8-day tour covering Taj Mahal Agra, Orchha, UNESCO Khajuraho temples, and Varanasi.",
+    url: `${SITE_URL}/taj-khajuraho-varanasi`,
+    provider: { "@type": "TravelAgency", name: "Marudhar Tours India", url: SITE_URL },
+  };
+
   return (
-    <div className="flex flex-col">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(tripSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <div className="flex flex-col">
       {/* Hero Banner Section */}
       <section className="relative min-h-[50vh] md:min-h-[75vh] flex items-center justify-center bg-stone-950 py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/15 to-black/40 z-10" />
@@ -203,5 +236,6 @@ export default function TajKhajurahoVaranasiPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

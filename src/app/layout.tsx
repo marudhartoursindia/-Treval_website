@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { FloatingButtons } from "@/components/layout/FloatingButtons";
 import { NetworkStatus } from "@/components/layout/NetworkStatus";
 import { FaviconLoader } from "@/components/layout/FaviconLoader";
-import { getTravelAgencySchema } from "@/lib/seo";
+import { getTravelAgencySchema, getWebSiteSchema, SITE_URL } from "@/lib/seo";
 import { DesignProvider } from "@/context/DesignContext";
 import { getSiteSettings, getDestinations, getTravelPackages } from "@/lib/api";
 import { buildSearchIndex } from "@/lib/searchLocations";
@@ -48,25 +48,37 @@ import Script from "next/script";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
+  const ogImageUrl = `${SITE_URL}/bikaner.jpg`;
   return {
     title: {
-      template: "%s | " + (settings.seo_title || "Marudhar Tours India"),
+      template: "%s | Marudhar Tours India",
       default: settings.seo_title || "Marudhar Tours India - Luxury Custom India Tour Packages",
     },
     description: settings.seo_description || "Bespoke luxury tour packages and private custom itineraries across India for travelers from the USA, UK, Japan, Switzerland, France, and Italy. Discover Rajasthan, Taj Mahal, Varanasi, and hidden gems with native expert guides.",
-    metadataBase: new URL("https://marudhartoursindia.com"),
+    metadataBase: new URL(SITE_URL),
     alternates: { canonical: "/" },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     openGraph: {
       title: settings.seo_title || "Marudhar Tours India",
       description: settings.seo_description || "Bespoke travel itineraries, private tours & desert safaris to Rajasthan and major Indian destinations.",
-      url: "https://marudhartoursindia.com",
+      url: SITE_URL,
       siteName: "Marudhar Tours India",
       images: [
         {
-          url: "https://images.unsplash.com/photo-1477584322811-5a3ecfb790f3?q=80&w=1200",
+          url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: "Marudhar Tours India",
+          alt: "Marudhar Tours India - Luxury Rajasthan & India Tours",
         },
       ],
       locale: "en_US",
@@ -76,11 +88,11 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: settings.seo_title || "Marudhar Tours India",
       description: settings.seo_description || "Bespoke travel itineraries, private tours & desert safaris to Rajasthan and major Indian destinations.",
-      images: ["https://images.unsplash.com/photo-1477584322811-5a3ecfb790f3?q=80&w=1200"],
+      images: [ogImageUrl],
     },
     appleWebApp: {
       capable: true,
-      title: "Marudhar Tours",
+      title: "Marudhar Tours India",
       statusBarStyle: "default",
     },
     icons: {
@@ -95,10 +107,6 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/site.webmanifest",
     verification: {
       google: "jgaL8PPdd-p7ibyX_D9LloAOqRvbFtdFNMWxKaaNdvE",
-      yandex: "yandex-verification-code",
-      other: {
-        "msvalidate.01": "bing-verification-code",
-      },
     },
   };
 }
@@ -121,6 +129,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const schema = getTravelAgencySchema();
+  const websiteSchema = getWebSiteSchema();
   const [settings, destinations, packages] = await Promise.all([
     getSiteSettings(),
     getDestinations(),
@@ -137,6 +146,10 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
         <Script
           id="google-translate-init"

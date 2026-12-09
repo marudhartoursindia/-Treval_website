@@ -5,10 +5,20 @@ import { PackagesClient } from "@/components/package/PackagesClient";
 export const revalidate = 0; // Dynamic rendering, no caching
 
 export const metadata: Metadata = {
-  title: "Travel Packages & Custom Safaris",
-  description: "Browse our handpicked collection of luxury travel packages, eco-safaris, and tropical overwater bungalow escapes.",
+  title: "Rajasthan & India Tour Packages",
+  description: "Browse our handpicked collection of bespoke Rajasthan tour packages, luxury desert safaris, Golden Triangle circuits, and private guided journeys across India.",
   alternates: {
     canonical: "/packages",
+  },
+  openGraph: {
+    title: "Rajasthan & India Tour Packages | Marudhar Tours India",
+    description: "Browse our handpicked collection of bespoke Rajasthan tour packages, luxury desert safaris, and private guided journeys across India.",
+    url: "/packages",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rajasthan & India Tour Packages | Marudhar Tours India",
+    description: "Handpicked bespoke Rajasthan tour packages, desert safaris, and private guided journeys across India.",
   },
 };
 

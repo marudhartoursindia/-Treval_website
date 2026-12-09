@@ -3,10 +3,20 @@ import { getGalleryItems } from "@/lib/api";
 import GalleryClient from "@/components/gallery/GalleryClient";
 
 export const metadata: Metadata = {
-  title: "Media Gallery - Marudhar Tours India",
-  description: "Explore breathtaking moments, destinations, premium transport fleets, and tour highlights from our journeys across India.",
+  title: "Media Gallery",
+  description: "Explore breathtaking moments, destinations, luxury transport fleets, and tour highlights from our journeys across Rajasthan and India.",
   alternates: {
     canonical: "/gallery",
+  },
+  openGraph: {
+    title: "Media Gallery | Marudhar Tours India",
+    description: "Explore breathtaking moments, destinations, luxury transport fleets, and tour highlights across Rajasthan and India.",
+    url: "/gallery",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Media Gallery | Marudhar Tours India",
+    description: "Explore destinations, luxury transport fleets, and tour highlights across India.",
   },
 };
 

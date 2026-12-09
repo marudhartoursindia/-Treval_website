@@ -5,10 +5,20 @@ import { DestinationsClient } from "@/components/destination/DestinationsClient"
 export const revalidate = 0; // Dynamic rendering, no caching
 
 export const metadata: Metadata = {
-  title: "Luxury Travel Destinations",
-  description: "Explore our curated list of breathtaking travel destinations, from cultural hubs to tropical havens.",
+  title: "Rajasthan & India Travel Destinations",
+  description: "Explore our curated collection of iconic travel destinations across Rajasthan and India — Jaipur, Jodhpur, Udaipur, Jaisalmer, Agra, Varanasi, and more.",
   alternates: {
     canonical: "/destinations",
+  },
+  openGraph: {
+    title: "Rajasthan & India Travel Destinations | Marudhar Tours India",
+    description: "Explore our curated list of breathtaking travel destinations across Rajasthan and India.",
+    url: "/destinations",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rajasthan & India Travel Destinations | Marudhar Tours India",
+    description: "Explore Jaipur, Jodhpur, Udaipur, Jaisalmer, Agra, Varanasi, and more with Marudhar Tours India.",
   },
 };
 

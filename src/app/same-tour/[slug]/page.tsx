@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MapPin, Calendar, Hotel, Car, CheckCircle2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { getTravelPackageBySlug, getTravelPackages } from "@/lib/api";
-import { getTripSchema, getFAQPageSchema } from "@/lib/seo";
+import { getTripSchema, getFAQPageSchema, getBreadcrumbSchema, stripHtml, toAbsoluteUrl } from "@/lib/seo";
 import { PackageGallery } from "@/components/package/PackageGallery";
 import { InquiryForm } from "@/components/package/InquiryForm";
 import { PackageCard } from "@/components/package/PackageCard";
@@ -22,16 +22,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const pkg = await getTravelPackageBySlug(slug);
   if (!pkg) return {};
 
+  const title = pkg.meta.seo_title || pkg.title.rendered;
+  const description = pkg.meta.seo_description || stripHtml(pkg.excerpt.rendered);
+  const ogImage = pkg.featured_media_url ? toAbsoluteUrl(pkg.featured_media_url) : undefined;
+
   return {
-    title: pkg.meta.seo_title || pkg.title.rendered,
-    description: pkg.meta.seo_description || pkg.excerpt.rendered.replace(/<[^>]*>/g, ""),
+    title,
+    description,
     alternates: {
       canonical: `/same-tour/${slug}`,
     },
     openGraph: {
-      title: pkg.title.rendered,
-      description: pkg.excerpt.rendered.replace(/<[^>]*>/g, ""),
-      images: pkg.featured_media_url ? [{ url: pkg.featured_media_url }] : [],
+      title,
+      description,
+      url: `/same-tour/${slug}`,
+      images: ogImage ? [{ url: ogImage, alt: pkg.title.rendered }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ogImage ? [ogImage] : [],
     },
   };
 }
@@ -64,8 +75,13 @@ export default async function SameTourDetailPage({ params }: PageProps) {
   }));
 
   // Structured schemas
-  const tripSchema = getTripSchema(pkg);
+  const tripSchema = getTripSchema(pkg, "/same-tour");
   const faqSchema = pkg.meta.faq.length > 0 ? getFAQPageSchema(pkg.meta.faq) : null;
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Same Day Tours", path: "/same-tour" },
+    { name: pkg.title.rendered, path: `/same-tour/${slug}` },
+  ]);
 
   const overviewPlain = (pkg.meta.overview || "").trim();
   const contentHtml = (pkg.content?.rendered || "").trim();
@@ -79,6 +95,10 @@ export default async function SameTourDetailPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(tripSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       {faqSchema && (
         <script

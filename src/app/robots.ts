@@ -1,17 +1,17 @@
 import { MetadataRoute } from "next";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://marudhartoursindia.com";
+import { SITE_URL } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      allow: ["/", "/api/media/"],
       disallow: [
         "/admin/",
         "/wp-admin/",
         "/wp-includes/",
-        "/api/",
+        "/api/admin/",
+        "/api/upload/",
         "/preview/",
       ],
     },

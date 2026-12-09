@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Sun, CheckCircle, Info } from "lucide-react";
 import { getDestinationBySlug, getTravelPackages } from "@/lib/api";
-import { getDestinationSchema } from "@/lib/seo";
+import { getDestinationSchema, getBreadcrumbSchema, stripHtml, toAbsoluteUrl } from "@/lib/seo";
 import { packageMatchesDestinationOrQuery } from "@/lib/searchLocations";
 import { PackageCard } from "@/components/package/PackageCard";
 import { Button } from "@/components/ui/Button";
@@ -21,16 +21,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const dest = await getDestinationBySlug(slug);
   if (!dest) return {};
 
+  const title = `${dest.title.rendered} Travel Guide`;
+  const description = stripHtml(dest.excerpt.rendered);
+  const ogImage = dest.featured_media_url ? toAbsoluteUrl(dest.featured_media_url) : undefined;
+
   return {
-    title: `${dest.title.rendered} Travel Guide`,
-    description: dest.excerpt.rendered.replace(/<[^>]*>/g, ""),
+    title,
+    description,
     alternates: {
       canonical: `/destinations/${slug}`,
     },
     openGraph: {
-      title: dest.title.rendered,
-      description: dest.excerpt.rendered.replace(/<[^>]*>/g, ""),
-      images: dest.featured_media_url ? [{ url: dest.featured_media_url }] : [],
+      title: `${dest.title.rendered} | Marudhar Tours India`,
+      description,
+      url: `/destinations/${slug}`,
+      images: ogImage ? [{ url: ogImage, alt: dest.title.rendered }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${dest.title.rendered} | Marudhar Tours India`,
+      description,
+      images: ogImage ? [ogImage] : [],
     },
   };
 }
@@ -50,12 +61,21 @@ export default async function DestinationDetailPage({ params }: PageProps) {
   );
 
   const schema = getDestinationSchema(dest);
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Destinations", path: "/destinations" },
+    { name: dest.title.rendered, path: `/destinations/${slug}` },
+  ]);
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
       {/* Hero Banner */}

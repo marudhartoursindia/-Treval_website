@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Calendar, User, ArrowLeft, Tag } from "lucide-react";
 import { getBlogBySlug, getBlogs } from "@/lib/api";
-import { getBlogSchema } from "@/lib/seo";
+import { getBlogSchema, getBreadcrumbSchema, stripHtml, toAbsoluteUrl } from "@/lib/seo";
 
 export const revalidate = 0;
 
@@ -17,16 +17,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const post = await getBlogBySlug(slug);
   if (!post) return {};
 
+  const title = post.meta?.seo_title || post.title.rendered;
+  const description = post.meta?.seo_description || stripHtml(post.excerpt.rendered);
+  const ogImage = post.featured_media_url ? toAbsoluteUrl(post.featured_media_url) : undefined;
+
   return {
-    title: post.meta?.seo_title || post.title.rendered,
-    description: post.meta?.seo_description || post.excerpt.rendered.replace(/<[^>]*>/g, ""),
+    title,
+    description,
     alternates: {
       canonical: `/blog/${slug}`,
     },
     openGraph: {
-      title: post.title.rendered,
-      description: post.excerpt.rendered.replace(/<[^>]*>/g, ""),
-      images: post.featured_media_url ? [{ url: post.featured_media_url }] : [],
+      type: "article",
+      publishedTime: post.date,
+      title,
+      description,
+      url: `/blog/${slug}`,
+      images: ogImage ? [{ url: ogImage, alt: post.title.rendered }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ogImage ? [ogImage] : [],
     },
   };
 }
@@ -50,12 +63,21 @@ export default async function BlogDetailPage({ params }: PageProps) {
   });
 
   const schema = getBlogSchema(post);
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: post.title.rendered, path: `/blog/${slug}` },
+  ]);
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
       <article className="py-12 px-6 max-w-4xl mx-auto w-full space-y-8">

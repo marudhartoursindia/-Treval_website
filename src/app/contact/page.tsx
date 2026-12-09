@@ -5,11 +5,24 @@ import { getSiteSettings } from "@/lib/api";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
+  const description =
+    settings.seo_description ||
+    "Connect with our luxury travel specialists at Marudhar Tours India in Jaipur to plan your private Rajasthan or India vacation.";
   return {
-    title: `Contact Us | ${settings.seo_title || "Marudhar Tours India"}`,
-    description: settings.seo_description || "Connect with our luxury travel specialists to plan your vacation.",
+    title: "Contact Us",
+    description,
     alternates: {
       canonical: "/contact",
+    },
+    openGraph: {
+      title: "Contact Marudhar Tours India",
+      description,
+      url: "/contact",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Contact Marudhar Tours India",
+      description,
     },
   };
 }

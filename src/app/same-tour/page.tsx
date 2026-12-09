@@ -5,10 +5,20 @@ import { PackagesClient } from "@/components/package/PackagesClient";
 export const revalidate = 0; // Dynamic rendering, no caching
 
 export const metadata: Metadata = {
-  title: "Same Day Tours - Marudhar Tours India",
-  description: "Discover the best of India's iconic cities in a day. Browse our dynamically managed and customisable same day tours.",
+  title: "Same Day Tours",
+  description: "Discover the best of India's iconic cities in a single day with private chauffeur-driven Jaipur, Delhi, Agra, and Taj Mahal same day tours.",
   alternates: {
     canonical: "/same-tour",
+  },
+  openGraph: {
+    title: "Same Day Tours | Marudhar Tours India",
+    description: "Discover the best of India's iconic cities in a day with customizable same day private tours.",
+    url: "/same-tour",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Same Day Tours | Marudhar Tours India",
+    description: "Customizable same day private tours across Jaipur, Delhi, Agra, and Rajasthan.",
   },
 };
 

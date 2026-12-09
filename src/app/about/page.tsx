@@ -4,10 +4,22 @@ import Link from "next/link";
 import { MapPin, Globe, CheckCircle2, ShieldCheck, Award, HeartHandshake, Compass, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Us | Marudhar Tours India - Trusted Rajasthan Tour Operator Since 2012",
+  title: "About Us - Trusted Rajasthan Tour Operator Since 2012",
   description: "For over 13 years, Marudhar Tours India has been helping travelers discover the timeless beauty, royal heritage, and vibrant culture of Rajasthan and India.",
   alternates: {
     canonical: "/about",
+  },
+  openGraph: {
+    title: "About Marudhar Tours India - Trusted Rajasthan Tour Operator Since 2012",
+    description: "Discover our 13+ years of heritage hospitality, private tours across Rajasthan & India, and Japanese Aruco guidebook feature.",
+    url: "/about",
+    images: [{ url: "/about1.jpeg", alt: "Aruco India Travel Guidebook Cover featuring Marudhar Tours India" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About Marudhar Tours India - Trusted Rajasthan Tour Operator Since 2012",
+    description: "Discover our 13+ years of heritage hospitality and private tours across Rajasthan & India.",
+    images: ["/about1.jpeg"],
   },
 };
 
@@ -34,7 +46,7 @@ export default function AboutPage() {
           <div className="relative w-64 md:w-72 aspect-[3/4] shadow-xl rounded-2xl overflow-hidden border border-stone-200 group bg-stone-50">
             <Image
               src="/about2.png"
-              alt="Marudhar Tours & Travels featured in Japanese Travel Guidebook Aruco"
+              alt="Marudhar Tours India featured in Japanese Travel Guidebook Aruco"
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-500"
               priority

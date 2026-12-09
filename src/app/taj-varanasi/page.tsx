@@ -4,12 +4,23 @@ import Image from "next/image";
 import { MapPin, Calendar, Hotel, Car, Award, Sparkles, Map } from "lucide-react";
 import { InquiryForm } from "@/components/package/InquiryForm";
 import { Accordion } from "@/components/ui/Accordion";
+import { getBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Taj Mahal with Spiritual Varanasi Tour - 6 Days Itinerary",
   description: "Explore the eternal monument of love, the Taj Mahal in Agra, and fly to the ancient, spiritual city of Varanasi on the Ganges.",
   alternates: {
     canonical: "/taj-varanasi",
+  },
+  openGraph: {
+    title: "Taj Mahal with Spiritual Varanasi Tour - 6 Days | Marudhar Tours India",
+    description: "Explore the Taj Mahal in Agra and experience the sacred Ganga Aarti in Varanasi with private luxury transfers.",
+    url: "/taj-varanasi",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Taj Mahal with Spiritual Varanasi Tour - 6 Days | Marudhar Tours India",
+    description: "Private 6-day tour covering Delhi, Taj Mahal Agra, and spiritual Varanasi.",
   },
 };
 
@@ -72,8 +83,30 @@ export default function TajVaranasiPage() {
     "Domestic flight connections and ground transfers in SUV included"
   ];
 
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Taj with Varanasi Tour", path: "/taj-varanasi" },
+  ]);
+  const tripSchema = {
+    "@context": "https://schema.org",
+    "@type": "Trip",
+    name: "Taj Mahal with Spiritual Varanasi Tour - 6 Days",
+    description: "Private 6-day cultural tour of Delhi, Taj Mahal Agra, and spiritual Varanasi.",
+    url: `${SITE_URL}/taj-varanasi`,
+    provider: { "@type": "TravelAgency", name: "Marudhar Tours India", url: SITE_URL },
+  };
+
   return (
-    <div className="flex flex-col">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(tripSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <div className="flex flex-col">
       {/* Hero Banner Section */}
       <section className="relative min-h-[50vh] md:min-h-[75vh] flex items-center justify-center bg-stone-950 py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/15 to-black/40 z-10" />
@@ -191,5 +224,6 @@ export default function TajVaranasiPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

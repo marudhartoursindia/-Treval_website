@@ -7,10 +7,20 @@ import { getBlogs } from "@/lib/api";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Bespoke Journal - Luxury Travel Insights",
-  description: "Read our ' journals, packing lists, and local guides for your next adventure.",
+  title: "Bespoke Travel Journal & Insights",
+  description: "Read travel journals, packing lists, heritage stories, and local Rajasthan & India guides from Marudhar Tours India.",
   alternates: {
     canonical: "/blog",
+  },
+  openGraph: {
+    title: "Bespoke Travel Journal & Insights | Marudhar Tours India",
+    description: "Read travel journals, packing lists, heritage stories, and local Rajasthan & India guides from Marudhar Tours India.",
+    url: "/blog",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Bespoke Travel Journal & Insights | Marudhar Tours India",
+    description: "Read travel journals, packing lists, heritage stories, and local Rajasthan & India guides.",
   },
 };
 

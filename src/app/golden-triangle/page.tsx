@@ -4,12 +4,25 @@ import Image from "next/image";
 import { MapPin, Calendar, Hotel, Car, Award, Sparkles, Map } from "lucide-react";
 import { InquiryForm } from "@/components/package/InquiryForm";
 import { Accordion } from "@/components/ui/Accordion";
+import { getBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Golden Triangle Luxury Tour - 6 Days Itinerary",
   description: "Embark on a luxury custom tour covering Delhi, Agra, and Jaipur with private transfers and native guides.",
   alternates: {
     canonical: "/golden-triangle",
+  },
+  openGraph: {
+    title: "Golden Triangle Luxury Tour - 6 Days Itinerary | Marudhar Tours India",
+    description: "Embark on a luxury custom tour covering Delhi, Agra, and Jaipur with private transfers and native guides.",
+    url: "/golden-triangle",
+    images: [{ url: "/golden-triangle-banner.jpg", alt: "Golden Triangle Tour - Delhi, Agra and Jaipur" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Golden Triangle Luxury Tour - 6 Days Itinerary | Marudhar Tours India",
+    description: "Explore Delhi, Agra & Jaipur on a private 6-day luxury Golden Triangle tour.",
+    images: ["/golden-triangle-banner.jpg"],
   },
 };
 
@@ -92,8 +105,31 @@ export default function GoldenTrianglePage() {
     "Personal expenses (laundry, telephone, tips, shopping)"
   ];
 
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Golden Triangle Tour", path: "/golden-triangle" },
+  ]);
+  const tripSchema = {
+    "@context": "https://schema.org",
+    "@type": "Trip",
+    name: "Golden Triangle Luxury Tour - 6 Days",
+    description: "Private 6-day Golden Triangle tour covering Delhi, Agra (Taj Mahal), and Jaipur.",
+    url: `${SITE_URL}/golden-triangle`,
+    image: `${SITE_URL}/golden-triangle-banner.jpg`,
+    provider: { "@type": "TravelAgency", name: "Marudhar Tours India", url: SITE_URL },
+  };
+
   return (
-    <div className="flex flex-col">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(tripSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <div className="flex flex-col">
       {/* Hero Banner Section */}
       <section className="relative min-h-[50vh] md:min-h-[75vh] flex items-center justify-center bg-stone-950 py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/15 to-black/40 z-10" />
@@ -293,5 +329,6 @@ export default function GoldenTrianglePage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
