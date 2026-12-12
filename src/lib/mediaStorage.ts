@@ -240,7 +240,11 @@ export async function fetchMediaFromGitHub(
     headers.Range = rangeHeader;
   }
 
-  const res = await fetch(rawUrl, { headers, cache: "no-store" });
+  const res = await fetch(rawUrl, {
+    headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
   if (!res.ok && res.status !== 206) {
     return null;
   }

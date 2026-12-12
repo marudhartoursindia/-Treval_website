@@ -701,8 +701,9 @@ const MOCK_BLOGS: Blog[] = [
 ];
 
 // WordPress API Fetch Layer with Robust Fallbacks
-const WP_API_URL = process.env.NEXT_PUBLIC_WORDPRESS_URL || process.env.WORDPRESS_URL || "";
-const GOOGLE_SHEET_API = process.env.NEXT_PUBLIC_GOOGLE_SHEET_API || "";
+const RAW_WP_API_URL = (process.env.NEXT_PUBLIC_WORDPRESS_URL || process.env.WORDPRESS_URL || "").trim();
+const WP_API_URL = RAW_WP_API_URL.includes("your-wordpress-domain.com") ? "" : RAW_WP_API_URL.replace(/\/+$/, "");
+const GOOGLE_SHEET_API = (process.env.NEXT_PUBLIC_GOOGLE_SHEET_API || "").trim();
 
 interface SheetsData {
   packages: TravelPackage[];
@@ -713,11 +714,37 @@ interface SheetsData {
   gallery: GalleryItem[];
 }
 
+const CACHE_TTL = 60_000; // 60 seconds in-memory TTL to protect shared cPanel resources
+const WP_COOLDOWN_MS = 5 * 60_000; // 5 minutes cooldown if WP endpoint is unreachable or SSL fails
+
 let cachedSheetsData: SheetsData | null = null;
 let lastFetchTime = 0;
-const CACHE_TTL = 10000; // 10 seconds
+let inFlightSheetsPromise: Promise<SheetsData> | null = null;
 
-function parseArrayField(value: any): string[] {
+let cachedSiteSettings: SiteSettings | null = null;
+let lastSettingsFetchTime = 0;
+let inFlightSettingsPromise: Promise<SiteSettings> | null = null;
+
+let wpUnavailableUntil = 0;
+
+export function invalidateSheetsCache(): void {
+  cachedSheetsData = null;
+  lastFetchTime = 0;
+  inFlightSheetsPromise = null;
+}
+
+function emptySheetsData(): SheetsData {
+  return {
+    packages: [],
+    destinations: [],
+    blogs: [],
+    testimonials: [],
+    faqs: [],
+    gallery: [],
+  };
+}
+
+function parseArrayField(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value.map(item => String(item).trim()).filter(Boolean);
   }
@@ -729,7 +756,7 @@ function parseArrayField(value: any): string[] {
         if (Array.isArray(parsed)) {
           return parsed.map(item => String(item).trim()).filter(Boolean);
         }
-      } catch (e) {
+      } catch {
         // ignore and fallback
       }
     }
@@ -742,148 +769,162 @@ function parseArrayField(value: any): string[] {
 }
 
 async function getSheetsData(): Promise<SheetsData> {
-  console.log("getSheetsData called. API URL:", GOOGLE_SHEET_API);
   if (!GOOGLE_SHEET_API) {
     throw new Error("Google Sheet API URL is not defined.");
   }
-  try {
-    const res = await fetch(GOOGLE_SHEET_API, {
-      cache: "no-store"
-    });
-    if (!res.ok) {
-      console.warn(`getSheetsData: Failed to fetch from Google Sheets API: ${res.statusText}`);
-      return {
-        packages: [],
-        destinations: [],
-        blogs: [],
-        testimonials: [],
-        faqs: [],
-        gallery: []
-      };
-    }
-    const rawData = await res.json();
-    console.log("Received rawData keys from sheets:", Object.keys(rawData));
-    console.log("Raw packages count:", rawData.packages?.length);
-  
-    const formattedData: SheetsData = {
-      packages: (rawData.packages || []).map((p: any) => ({
-        id: Number(p.id),
-        slug: p.slug,
-        title: { rendered: p.title || "" },
-        content: { rendered: p.content || "" },
-        excerpt: { rendered: p.excerpt || "" },
-        featured_media_url: p.featured_media_url || "",
-        categories_names: parseArrayField(p.categories_names),
-        meta: {
-          duration: p.duration || "",
-          price: Number(p.price || 0),
-          discount_price: p.discount_price ? Number(p.discount_price) : undefined,
-          highlights: parseArrayField(p.highlights),
-          overview: p.overview || "",
-          day_wise_itinerary: Array.isArray(p.day_wise_itinerary) ? p.day_wise_itinerary : [],
-          included_services: parseArrayField(p.included_services),
-          excluded_services: parseArrayField(p.excluded_services),
-          hotel_information: p.hotel_information || "",
-          transportation_information: p.transportation_information || "",
-          faq: Array.isArray(p.faq) ? p.faq : [],
-          map_location: p.map_location || "",
-          booking_cta: p.booking_cta || "",
-          gallery_images: parseArrayField(p.gallery_images),
-          destination_id: p.destination_id ? Number(p.destination_id) : undefined,
-          seo_title: p.seo_title || "",
-          seo_description: p.seo_description || ""
-        }
-      })),
-      destinations: (rawData.destinations || []).map((d: any) => ({
-        id: Number(d.id),
-        slug: d.slug,
-        title: { rendered: d.title || "" },
-        content: { rendered: d.content || "" },
-        excerpt: { rendered: d.excerpt || "" },
-        featured_media_url: d.featured_media_url || "",
-        meta: {
-          gallery: parseArrayField(d.gallery),
-          popular_attractions: parseArrayField(d.popular_attractions),
-          best_time_to_visit: d.best_time_to_visit || "",
-          travel_tips: parseArrayField(d.travel_tips)
-        }
-      })),
-      blogs: (rawData.blogs || []).map((b: any) => ({
-        id: Number(b.id),
-        slug: b.slug,
-        title: { rendered: b.title || "" },
-        content: { rendered: b.content || "" },
-        excerpt: { rendered: b.excerpt || "" },
-        date: b.date || "",
-        featured_media_url: b.featured_media_url || "",
-        categories_names: parseArrayField(b.categories_names),
-        tags_names: parseArrayField(b.tags_names),
-        meta: {
-          seo_title: b.seo_title || "",
-          seo_description: b.seo_description || ""
-        }
-      })),
-      testimonials: (rawData.testimonials || []).map((t: any) => ({
-        id: Number(t.id),
-        title: { rendered: t.title || "" },
-        content: { rendered: t.content || "" },
-        meta: {
-          rating: Number(t.rating || 5),
-          location: t.location || "",
-          photo: t.photo || ""
-        }
-      })),
-      faqs: (rawData.faqs || []).map((f: any) => ({
-        id: Number(f.id),
-        title: { rendered: f.title || "" },
-        meta: {
-          answer: f.answer || "",
-          category: f.category || ""
-        }
-      })),
-      gallery: (rawData.gallery || []).map((g: any) => ({
-        id: Number(g.id),
-        title: g.title || "",
-        image_url: g.image_url || "",
-        category: g.category || "",
-        created_at: g.created_at || ""
-      }))
-    };
-    
-    return formattedData;
-  } catch (error: any) {
-    console.error("Error in getSheetsData (returning fallback data):", error);
-    return {
-      packages: [],
-      destinations: [],
-      blogs: [],
-      testimonials: [],
-      faqs: [],
-      gallery: []
-    };
+
+  const now = Date.now();
+  if (cachedSheetsData && now - lastFetchTime < CACHE_TTL) {
+    return cachedSheetsData;
   }
+
+  if (inFlightSheetsPromise) {
+    return inFlightSheetsPromise;
+  }
+
+  inFlightSheetsPromise = (async () => {
+    try {
+      const res = await fetch(GOOGLE_SHEET_API, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        console.warn(`getSheetsData: Failed to fetch from Google Sheets API: ${res.status} ${res.statusText}`);
+        return cachedSheetsData || emptySheetsData();
+      }
+      const rawData = await res.json();
+
+      const formattedData: SheetsData = {
+        packages: (rawData.packages || []).map((p: any) => ({
+          id: Number(p.id),
+          slug: p.slug,
+          title: { rendered: p.title || "" },
+          content: { rendered: p.content || "" },
+          excerpt: { rendered: p.excerpt || "" },
+          featured_media_url: p.featured_media_url || "",
+          categories_names: parseArrayField(p.categories_names),
+          meta: {
+            duration: p.duration || "",
+            price: Number(p.price || 0),
+            discount_price: p.discount_price ? Number(p.discount_price) : undefined,
+            highlights: parseArrayField(p.highlights),
+            overview: p.overview || "",
+            day_wise_itinerary: Array.isArray(p.day_wise_itinerary) ? p.day_wise_itinerary : [],
+            included_services: parseArrayField(p.included_services),
+            excluded_services: parseArrayField(p.excluded_services),
+            hotel_information: p.hotel_information || "",
+            transportation_information: p.transportation_information || "",
+            faq: Array.isArray(p.faq) ? p.faq : [],
+            map_location: p.map_location || "",
+            booking_cta: p.booking_cta || "",
+            gallery_images: parseArrayField(p.gallery_images),
+            destination_id: p.destination_id ? Number(p.destination_id) : undefined,
+            seo_title: p.seo_title || "",
+            seo_description: p.seo_description || ""
+          }
+        })),
+        destinations: (rawData.destinations || []).map((d: any) => ({
+          id: Number(d.id),
+          slug: d.slug,
+          title: { rendered: d.title || "" },
+          content: { rendered: d.content || "" },
+          excerpt: { rendered: d.excerpt || "" },
+          featured_media_url: d.featured_media_url || "",
+          meta: {
+            gallery: parseArrayField(d.gallery),
+            popular_attractions: parseArrayField(d.popular_attractions),
+            best_time_to_visit: d.best_time_to_visit || "",
+            travel_tips: parseArrayField(d.travel_tips)
+          }
+        })),
+        blogs: (rawData.blogs || []).map((b: any) => ({
+          id: Number(b.id),
+          slug: b.slug,
+          title: { rendered: b.title || "" },
+          content: { rendered: b.content || "" },
+          excerpt: { rendered: b.excerpt || "" },
+          date: b.date || "",
+          featured_media_url: b.featured_media_url || "",
+          categories_names: parseArrayField(b.categories_names),
+          tags_names: parseArrayField(b.tags_names),
+          meta: {
+            seo_title: b.seo_title || "",
+            seo_description: b.seo_description || ""
+          }
+        })),
+        testimonials: (rawData.testimonials || []).map((t: any) => ({
+          id: Number(t.id),
+          title: { rendered: t.title || "" },
+          content: { rendered: t.content || "" },
+          meta: {
+            rating: Number(t.rating || 5),
+            location: t.location || "",
+            photo: t.photo || ""
+          }
+        })),
+        faqs: (rawData.faqs || []).map((f: any) => ({
+          id: Number(f.id),
+          title: { rendered: f.title || "" },
+          meta: {
+            answer: f.answer || "",
+            category: f.category || ""
+          }
+        })),
+        gallery: (rawData.gallery || []).map((g: any) => ({
+          id: Number(g.id),
+          title: g.title || "",
+          image_url: g.image_url || "",
+          category: g.category || "",
+          created_at: g.created_at || ""
+        }))
+      };
+
+      cachedSheetsData = formattedData;
+      lastFetchTime = Date.now();
+      return formattedData;
+    } catch (error) {
+      console.error("Error in getSheetsData (returning fallback data):", error);
+      return cachedSheetsData || emptySheetsData();
+    } finally {
+      inFlightSheetsPromise = null;
+    }
+  })();
+
+  return inFlightSheetsPromise;
 }
 
 async function fetchFromWP<T>(endpoint: string, tags?: string[]): Promise<T> {
   if (!WP_API_URL) {
     throw new Error("WordPress API URL is not defined.");
   }
+  if (Date.now() < wpUnavailableUntil) {
+    throw new Error("WordPress API temporarily bypassed after recent failure.");
+  }
 
   const separator = endpoint.includes("?") ? "&" : "?";
   const url = `${WP_API_URL}/wp-json/wp/v2/${endpoint}${separator}_embed=true`;
 
-  const res = await fetch(url, {
-    next: {
-      revalidate: 0,
-      tags: tags,
-    },
-  });
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(3500),
+      next: {
+        revalidate: 0,
+        tags: tags,
+      },
+    });
 
-  if (!res.ok) {
-    throw new Error(`Failed to fetch from WP API: ${res.statusText}`);
+    if (!res.ok) {
+      if (res.status >= 500) {
+        wpUnavailableUntil = Date.now() + WP_COOLDOWN_MS;
+      }
+      throw new Error(`Failed to fetch from WP API: ${res.statusText}`);
+    }
+
+    return res.json();
+  } catch (err) {
+    wpUnavailableUntil = Date.now() + WP_COOLDOWN_MS;
+    throw err;
   }
-
-  return res.json();
 }
 
 export interface SiteSettings {
@@ -925,13 +966,26 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
-  try {
-    if (WP_API_URL) {
+  if (!WP_API_URL) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+
+  const now = Date.now();
+  if (cachedSiteSettings && now - lastSettingsFetchTime < CACHE_TTL) {
+    return cachedSiteSettings;
+  }
+
+  if (inFlightSettingsPromise) {
+    return inFlightSettingsPromise;
+  }
+
+  inFlightSettingsPromise = (async () => {
+    try {
       const data = await fetchFromWP<any[]>("site-setting", ["site-settings"]);
       if (data && data.length > 0) {
         const item = data[0];
         const meta = item.meta || {};
-        return {
+        const resolved: SiteSettings = {
           hero_title: meta.hero_title || DEFAULT_SITE_SETTINGS.hero_title,
           hero_subtitle: meta.hero_subtitle || DEFAULT_SITE_SETTINGS.hero_subtitle,
           hero_cta_text: meta.hero_cta_text || DEFAULT_SITE_SETTINGS.hero_cta_text,
@@ -949,12 +1003,21 @@ export async function getSiteSettings(): Promise<SiteSettings> {
           seo_title: meta.seo_title || DEFAULT_SITE_SETTINGS.seo_title,
           seo_description: meta.seo_description || DEFAULT_SITE_SETTINGS.seo_description,
         };
+        cachedSiteSettings = resolved;
+        lastSettingsFetchTime = Date.now();
+        return resolved;
       }
+    } catch (error) {
+      console.warn("getSiteSettings: Failed fetching from WP. Falling back to default settings.", error);
+    } finally {
+      inFlightSettingsPromise = null;
     }
-  } catch (error) {
-    console.warn("getSiteSettings: Failed fetching from WP. Falling back to default settings.", error);
-  }
-  return DEFAULT_SITE_SETTINGS;
+    cachedSiteSettings = cachedSiteSettings || DEFAULT_SITE_SETTINGS;
+    lastSettingsFetchTime = Date.now();
+    return cachedSiteSettings;
+  })();
+
+  return inFlightSettingsPromise;
 }
 
 export async function getDestinations(): Promise<Destination[]> {

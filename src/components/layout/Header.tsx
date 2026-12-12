@@ -10,6 +10,12 @@ import { buildSearchIndex, type SearchIndexItem } from "@/lib/searchLocations";
 import { NavbarSearch } from "../search/NavbarSearch";
 import { LocationSearchBar } from "../search/LocationSearchBar";
 
+function setGoogleTranslateCookie(langCode: string) {
+  if (typeof document !== "undefined") {
+    document.cookie = `googtrans=/en/${langCode}; path=/`;
+  }
+}
+
 const LANGUAGES = [
   { code: "en", name: "English", nativeName: "English (EN)" },
   { code: "hi", name: "Hindi", nativeName: "हिन्दी (HI)" },
@@ -108,7 +114,7 @@ export function Header({ initialSearchItems }: HeaderProps) {
 
   const handleLanguageChange = (langCode: string) => {
     setCurrentLang(langCode);
-    document.cookie = `googtrans=/en/${langCode}; path=/`; 
+    setGoogleTranslateCookie(langCode);
     const select = document.querySelector(".goog-te-combo") as HTMLSelectElement;
     if (select) {
       select.value = langCode;
